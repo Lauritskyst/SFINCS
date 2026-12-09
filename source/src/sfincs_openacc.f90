@@ -2,8 +2,10 @@ module sfincs_openacc
    !
    ! Headers auto-generated, ask main developers in case of doubts
    !
-   ! OpenACC (GPU) memory management: copies the model arrays to the device and removes them
-   ! again.
+   ! OpenMP target (GPU) memory management: copies the model arrays to the device and
+   ! removes them again. The arrays are mapped with map(to:) at initialisation and
+   ! referenced as map(tofrom:) in the target regions in the other modules, which
+   ! behaves as present on the device without copying back and forth per region.
    !
    ! Subroutines / functions:
    !
@@ -70,56 +72,56 @@ contains
    !
    ! Copy arrays to GPU memory
    ! 
-   !$acc enter data, copyin( kcs, kfuv, kcuv, zs, zs0, zsderv, z_wetfrac, q, q0, uv, uv0, zb, zbuv, zbuvmx, zsmax, zvolmax, maxzsm, qmax, vmax, twet, t_zsmax, zsm, z_volume, &
-   !$acc               z_flags_iref, uv_flags_iref, uv_flags_type, uv_flags_dir, mask_adv, &
-   !$acc               index_kcuv2, nmikcuv2, nmbkcuv2, ibkcuv2, zsb, zsb0, ibuvdir, uvmean, &
-   !$acc               subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, subgrid_uv_nrep, subgrid_uv_pwet, &
-   !$acc               subgrid_uv_havg_zmax, subgrid_uv_nrep_zmax, subgrid_uv_fnfit, subgrid_uv_navg_w, &
-   !$acc               subgrid_z_zmin,  subgrid_z_zmax, subgrid_z_dep, subgrid_z_volmax, &
-   !$acc               z_index_uv_md, z_index_uv_nd, z_index_uv_mu, z_index_uv_nu, &
-   !$acc               uv_index_z_nm, uv_index_z_nmu, uv_index_u_nmd, uv_index_u_nmu, uv_index_u_ndm, uv_index_u_num, &
-   !$acc               uv_index_v_ndm, uv_index_v_ndmu, uv_index_v_nm, uv_index_v_nmu, &
-   !$acc               qsrc, qtsrc, qsrc_ts, src_struc_q_now, nmindsrc, src_struc_nm_s1, src_struc_nm_s2, src_struc_type, &
-   !$acc               src_struc_direction, src_struc_shape, &
-   !$acc               src_struc_nm_o1, src_struc_nm_o2, &
-   !$acc               src_struc_q, src_struc_flow_coef, &
-   !$acc               src_struc_width, src_struc_sill_elevation, src_struc_mannings_n, &
-   !$acc               src_struc_opening_duration, src_struc_closing_duration, &
-   !$acc               src_struc_height, &
-   !$acc               src_struc_invert_1, src_struc_invert_2, &
-   !$acc               src_struc_length, &
-   !$acc               src_struc_submergence_ratio, &
-   !$acc               src_struc_z_crest, src_struc_t_breach, src_struc_z_min, &
-   !$acc               src_struc_B0, src_struc_t0, src_struc_dike_core, &
-   !$acc               src_struc_breach_width, src_struc_breach_level, &
-   !$acc               src_struc_distance, src_struc_fraction_open, &
-   !$acc               src_struc_rule_start, src_struc_rule_count, rule_list_op, rule_list_id, &
-   !$acc               rule_opcode, rule_atom, rule_cmp, rule_threshold, rule_start, rule_length, &
-   !$acc               z_index_wavemaker, wavemaker_uvmean, wavemaker_nmd, wavemaker_nmu, wavemaker_ndm, wavemaker_num, &
-   !$acc               wavemaker_index_uv, wavemaker_index_nmi, wavemaker_index_nmb, wavemaker_index_type, &
-   !$acc               wavemaker_idir, wavemaker_angfac, wavemaker_uvtrend, &
-   !$acc               wavemaker_index_wmfp1, wavemaker_index_wmfp2, wavemaker_fac_wmfp, &
-   !$acc               wavemaker_forcing_hm0_ig_t, wavemaker_forcing_tp_ig_t, wavemaker_forcing_setup_t, &
-   !$acc               structure_uv_index, structure_parameters, structure_type, structure_length, &
-   !$acc               fwuv, hm0, hm0_ig, &
-   !$acc               tauwu, tauwv, tauwu0, tauwv0, tauwu1, tauwv1, &
-   !$acc               windu, windv, windu0, windv0, windu1, windv1, windmax, &
-   !$acc               patm, patm0, patm1, patmb, nmindbnd, &
-   !$acc               nmi_gbp, index_bdr_gbp, index_zsi_bdr, dzs_bdr, &
-   !$acc               prcp, prcp0, prcp1, cumprcp, netprcp, qext, &
-   !$acc               dxminv, dxrinv, dyrinv, dxm2inv, dxr2inv, dyr2inv, dxrinvc, dyrinvc, dxm, dxrm, dyrm, cell_area_m2, cell_area, &
-   !$acc               gn2uv, fcorio2d, storage_volume, nuvisc, &
-   !$acc               cuv_index_uv, cuv_index_uv1, cuv_index_uv2, &
-   !$acc               gnapp2, &
-   !$acc               timestep_analysis_required_timestep, timestep_analysis_average_required_timestep, timestep_analysis_times_wet, timestep_analysis_times_limiting, &
-   !$acc               qinffield, qinfmap, cuminf, scs_rain, scs_Se, scs_P1, scs_F1, scs_S1, rain_T1, &
-   !$acc               ksfield, GA_head, GA_sigma, GA_sigma_max, GA_F, GA_Lu, inf_kr, horton_kd, horton_fc, horton_f0, &
-   !$acc               bucket_volume, bucket_capacity, bucket_k, bucket_drain_rate, bucket_loss, bucket_runoff, &
-   !$acc               urban_drainage_zone_indices, urban_drainage_outfall_index, urban_drainage_qmax, urban_drainage_backflow_coef, &
-   !$acc               urban_drainage_q_total, urban_drainage_cumulative_volume, &
-   !$acc               urb_zone_type_id, urb_zone_injection_rate, urb_zone_maximum_capacity, &
-   !$acc               urb_zone_cumulative_injection, &
-   !$acc               urb_zone_h_threshold, urb_zone_check_valve, urb_zone_include_outfall, urb_zone_dh_design_min )
+   !$omp target enter data map(to: kcs, kfuv, kcuv, zs, zs0, zsderv, z_wetfrac, q, q0, uv, uv0, zb, zbuv, zbuvmx, zsmax, zvolmax, maxzsm, qmax, vmax, twet, t_zsmax, zsm, z_volume, &
+   !$omp&          z_flags_iref, uv_flags_iref, uv_flags_type, uv_flags_dir, mask_adv, &
+   !$omp&          index_kcuv2, nmikcuv2, nmbkcuv2, ibkcuv2, zsb, zsb0, ibuvdir, uvmean, &
+   !$omp&          subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, subgrid_uv_nrep, subgrid_uv_pwet, &
+   !$omp&          subgrid_uv_havg_zmax, subgrid_uv_nrep_zmax, subgrid_uv_fnfit, subgrid_uv_navg_w, &
+   !$omp&          subgrid_z_zmin,  subgrid_z_zmax, subgrid_z_dep, subgrid_z_volmax, &
+   !$omp&          z_index_uv_md, z_index_uv_nd, z_index_uv_mu, z_index_uv_nu, &
+   !$omp&          uv_index_z_nm, uv_index_z_nmu, uv_index_u_nmd, uv_index_u_nmu, uv_index_u_ndm, uv_index_u_num, &
+   !$omp&          uv_index_v_ndm, uv_index_v_ndmu, uv_index_v_nm, uv_index_v_nmu, &
+   !$omp&          qsrc, qtsrc, qsrc_ts, src_struc_q_now, nmindsrc, src_struc_nm_s1, src_struc_nm_s2, src_struc_type, &
+   !$omp&          src_struc_direction, src_struc_shape, &
+   !$omp&          src_struc_nm_o1, src_struc_nm_o2, &
+   !$omp&          src_struc_q, src_struc_flow_coef, &
+   !$omp&          src_struc_width, src_struc_sill_elevation, src_struc_mannings_n, &
+   !$omp&          src_struc_opening_duration, src_struc_closing_duration, &
+   !$omp&          src_struc_height, &
+   !$omp&          src_struc_invert_1, src_struc_invert_2, &
+   !$omp&          src_struc_length, &
+   !$omp&          src_struc_submergence_ratio, &
+   !$omp&          src_struc_z_crest, src_struc_t_breach, src_struc_z_min, &
+   !$omp&          src_struc_B0, src_struc_t0, src_struc_dike_core, &
+   !$omp&          src_struc_breach_width, src_struc_breach_level, &
+   !$omp&          src_struc_distance, src_struc_fraction_open, &
+   !$omp&          src_struc_rule_start, src_struc_rule_count, rule_list_op, rule_list_id, &
+   !$omp&          rule_opcode, rule_atom, rule_cmp, rule_threshold, rule_start, rule_length, &
+   !$omp&          z_index_wavemaker, wavemaker_uvmean, wavemaker_nmd, wavemaker_nmu, wavemaker_ndm, wavemaker_num, &
+   !$omp&          wavemaker_index_uv, wavemaker_index_nmi, wavemaker_index_nmb, wavemaker_index_type, &
+   !$omp&          wavemaker_idir, wavemaker_angfac, wavemaker_uvtrend, &
+   !$omp&          wavemaker_index_wmfp1, wavemaker_index_wmfp2, wavemaker_fac_wmfp, &
+   !$omp&          wavemaker_forcing_hm0_ig_t, wavemaker_forcing_tp_ig_t, wavemaker_forcing_setup_t, &
+   !$omp&          structure_uv_index, structure_parameters, structure_type, structure_length, &
+   !$omp&          fwuv, hm0, hm0_ig, &
+   !$omp&          tauwu, tauwv, tauwu0, tauwv0, tauwu1, tauwv1, &
+   !$omp&          windu, windv, windu0, windv0, windu1, windv1, windmax, &
+   !$omp&          patm, patm0, patm1, patmb, nmindbnd, &
+   !$omp&          nmi_gbp, index_bdr_gbp, index_zsi_bdr, dzs_bdr, &
+   !$omp&          prcp, prcp0, prcp1, cumprcp, netprcp, qext, &
+   !$omp&          dxminv, dxrinv, dyrinv, dxm2inv, dxr2inv, dyr2inv, dxrinvc, dyrinvc, dxm, dxrm, dyrm, cell_area_m2, cell_area, &
+   !$omp&          gn2uv, fcorio2d, storage_volume, nuvisc, &
+   !$omp&          cuv_index_uv, cuv_index_uv1, cuv_index_uv2, &
+   !$omp&          gnapp2, &
+   !$omp&          timestep_analysis_required_timestep, timestep_analysis_average_required_timestep, timestep_analysis_times_wet, timestep_analysis_times_limiting, &
+   !$omp&          qinffield, qinfmap, cuminf, scs_rain, scs_Se, scs_P1, scs_F1, scs_S1, rain_T1, &
+   !$omp&          ksfield, GA_head, GA_sigma, GA_sigma_max, GA_F, GA_Lu, inf_kr, horton_kd, horton_fc, horton_f0, &
+   !$omp&          bucket_volume, bucket_capacity, bucket_k, bucket_drain_rate, bucket_loss, bucket_runoff, &
+   !$omp&          urban_drainage_zone_indices, urban_drainage_outfall_index, urban_drainage_qmax, urban_drainage_backflow_coef, &
+   !$omp&          urban_drainage_q_total, urban_drainage_cumulative_volume, &
+   !$omp&          urb_zone_type_id, urb_zone_injection_rate, urb_zone_maximum_capacity, &
+   !$omp&          urb_zone_cumulative_injection, &
+   !$omp&          urb_zone_h_threshold, urb_zone_check_valve, urb_zone_include_outfall, urb_zone_dh_design_min )
    !
    end subroutine
    !
@@ -129,56 +131,56 @@ contains
    !
    ! Called from: sfincs_finalize (sfincs_lib)
    !
-   !$acc exit data delete( kcs, kfuv, kcuv, zs, zs0, zsderv, z_wetfrac, q, q0, uv, uv0, zb, zbuv, zbuvmx, zsmax, zvolmax, maxzsm, qmax, vmax, twet, t_zsmax, zsm, z_volume, &
-   !$acc               z_flags_iref, uv_flags_iref, uv_flags_type, uv_flags_dir, mask_adv, &
-   !$acc               index_kcuv2, nmikcuv2, nmbkcuv2, ibkcuv2, zsb, zsb0, ibuvdir, uvmean, &
-   !$acc               subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, subgrid_uv_nrep, subgrid_uv_pwet, &
-   !$acc               subgrid_uv_havg_zmax, subgrid_uv_nrep_zmax, subgrid_uv_fnfit, subgrid_uv_navg_w, &
-   !$acc               subgrid_z_zmin,  subgrid_z_zmax, subgrid_z_dep, subgrid_z_volmax, &
-   !$acc               z_index_uv_md, z_index_uv_nd, z_index_uv_mu, z_index_uv_nu, &
-   !$acc               uv_index_z_nm, uv_index_z_nmu, uv_index_u_nmd, uv_index_u_nmu, uv_index_u_ndm, uv_index_u_num, &
-   !$acc               uv_index_v_ndm, uv_index_v_ndmu, uv_index_v_nm, uv_index_v_nmu, &
-   !$acc               qsrc, qtsrc, qsrc_ts, src_struc_q_now, nmindsrc, src_struc_nm_s1, src_struc_nm_s2, src_struc_type, &
-   !$acc               src_struc_direction, src_struc_shape, &
-   !$acc               src_struc_nm_o1, src_struc_nm_o2, &
-   !$acc               src_struc_q, src_struc_flow_coef, &
-   !$acc               src_struc_width, src_struc_sill_elevation, src_struc_mannings_n, &
-   !$acc               src_struc_opening_duration, src_struc_closing_duration, &
-   !$acc               src_struc_height, &
-   !$acc               src_struc_invert_1, src_struc_invert_2, &
-   !$acc               src_struc_length, &
-   !$acc               src_struc_submergence_ratio, &
-   !$acc               src_struc_z_crest, src_struc_t_breach, src_struc_z_min, &
-   !$acc               src_struc_B0, src_struc_t0, src_struc_dike_core, &
-   !$acc               src_struc_breach_width, src_struc_breach_level, &
-   !$acc               src_struc_distance, src_struc_fraction_open, &
-   !$acc               src_struc_rule_start, src_struc_rule_count, rule_list_op, rule_list_id, &
-   !$acc               rule_opcode, rule_atom, rule_cmp, rule_threshold, rule_start, rule_length, &
-   !$acc               z_index_wavemaker, wavemaker_uvmean, wavemaker_nmd, wavemaker_nmu, wavemaker_ndm, wavemaker_num, &
-   !$acc               wavemaker_index_uv, wavemaker_index_nmi, wavemaker_index_nmb, wavemaker_index_type, &
-   !$acc               wavemaker_idir, wavemaker_angfac, wavemaker_uvtrend, &
-   !$acc               wavemaker_index_wmfp1, wavemaker_index_wmfp2, wavemaker_fac_wmfp, &
-   !$acc               wavemaker_forcing_hm0_ig_t, wavemaker_forcing_tp_ig_t, wavemaker_forcing_setup_t, &
-   !$acc               structure_uv_index, structure_parameters, structure_type, structure_length, &
-   !$acc               fwuv, hm0, hm0_ig, &
-   !$acc               tauwu, tauwv, tauwu0, tauwv0, tauwu1, tauwv1, &
-   !$acc               windu, windv, windu0, windv0, windu1, windv1, windmax, &
-   !$acc               patm, patm0, patm1, patmb, nmindbnd, &
-   !$acc               nmi_gbp, index_bdr_gbp, index_zsi_bdr, dzs_bdr, &
-   !$acc               prcp, prcp0, prcp1, cumprcp, netprcp, qext, &
-   !$acc               dxminv, dxrinv, dyrinv, dxm2inv, dxr2inv, dyr2inv, dxrinvc, dyrinvc, dxm, dxrm, dyrm, cell_area_m2, cell_area, &
-   !$acc               gn2uv, fcorio2d, storage_volume, nuvisc, &
-   !$acc               cuv_index_uv, cuv_index_uv1, cuv_index_uv2, &
-   !$acc               gnapp2, &
-   !$acc               timestep_analysis_required_timestep, timestep_analysis_average_required_timestep, timestep_analysis_times_wet, timestep_analysis_times_limiting, &   
-   !$acc               qinffield, qinfmap, cuminf, scs_rain, scs_Se, scs_P1, scs_F1, scs_S1, rain_T1, &
-   !$acc               ksfield, GA_head, GA_sigma, GA_sigma_max, GA_F, GA_Lu, inf_kr, horton_kd, horton_fc, horton_f0, &
-   !$acc               bucket_volume, bucket_capacity, bucket_k, bucket_drain_rate, bucket_loss, bucket_runoff, &
-   !$acc               urban_drainage_zone_indices, urban_drainage_outfall_index, urban_drainage_qmax, urban_drainage_backflow_coef, &
-   !$acc               urban_drainage_q_total, urban_drainage_cumulative_volume, &
-   !$acc               urb_zone_type_id, urb_zone_injection_rate, urb_zone_maximum_capacity, &
-   !$acc               urb_zone_cumulative_injection, &
-   !$acc               urb_zone_h_threshold, urb_zone_check_valve, urb_zone_include_outfall, urb_zone_dh_design_min )
+   !$omp target exit data map(delete: kcs, kfuv, kcuv, zs, zs0, zsderv, z_wetfrac, q, q0, uv, uv0, zb, zbuv, zbuvmx, zsmax, zvolmax, maxzsm, qmax, vmax, twet, t_zsmax, zsm, z_volume, &
+   !$omp&          z_flags_iref, uv_flags_iref, uv_flags_type, uv_flags_dir, mask_adv, &
+   !$omp&          index_kcuv2, nmikcuv2, nmbkcuv2, ibkcuv2, zsb, zsb0, ibuvdir, uvmean, &
+   !$omp&          subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, subgrid_uv_nrep, subgrid_uv_pwet, &
+   !$omp&          subgrid_uv_havg_zmax, subgrid_uv_nrep_zmax, subgrid_uv_fnfit, subgrid_uv_navg_w, &
+   !$omp&          subgrid_z_zmin,  subgrid_z_zmax, subgrid_z_dep, subgrid_z_volmax, &
+   !$omp&          z_index_uv_md, z_index_uv_nd, z_index_uv_mu, z_index_uv_nu, &
+   !$omp&          uv_index_z_nm, uv_index_z_nmu, uv_index_u_nmd, uv_index_u_nmu, uv_index_u_ndm, uv_index_u_num, &
+   !$omp&          uv_index_v_ndm, uv_index_v_ndmu, uv_index_v_nm, uv_index_v_nmu, &
+   !$omp&          qsrc, qtsrc, qsrc_ts, src_struc_q_now, nmindsrc, src_struc_nm_s1, src_struc_nm_s2, src_struc_type, &
+   !$omp&          src_struc_direction, src_struc_shape, &
+   !$omp&          src_struc_nm_o1, src_struc_nm_o2, &
+   !$omp&          src_struc_q, src_struc_flow_coef, &
+   !$omp&          src_struc_width, src_struc_sill_elevation, src_struc_mannings_n, &
+   !$omp&          src_struc_opening_duration, src_struc_closing_duration, &
+   !$omp&          src_struc_height, &
+   !$omp&          src_struc_invert_1, src_struc_invert_2, &
+   !$omp&          src_struc_length, &
+   !$omp&          src_struc_submergence_ratio, &
+   !$omp&          src_struc_z_crest, src_struc_t_breach, src_struc_z_min, &
+   !$omp&          src_struc_B0, src_struc_t0, src_struc_dike_core, &
+   !$omp&          src_struc_breach_width, src_struc_breach_level, &
+   !$omp&          src_struc_distance, src_struc_fraction_open, &
+   !$omp&          src_struc_rule_start, src_struc_rule_count, rule_list_op, rule_list_id, &
+   !$omp&          rule_opcode, rule_atom, rule_cmp, rule_threshold, rule_start, rule_length, &
+   !$omp&          z_index_wavemaker, wavemaker_uvmean, wavemaker_nmd, wavemaker_nmu, wavemaker_ndm, wavemaker_num, &
+   !$omp&          wavemaker_index_uv, wavemaker_index_nmi, wavemaker_index_nmb, wavemaker_index_type, &
+   !$omp&          wavemaker_idir, wavemaker_angfac, wavemaker_uvtrend, &
+   !$omp&          wavemaker_index_wmfp1, wavemaker_index_wmfp2, wavemaker_fac_wmfp, &
+   !$omp&          wavemaker_forcing_hm0_ig_t, wavemaker_forcing_tp_ig_t, wavemaker_forcing_setup_t, &
+   !$omp&          structure_uv_index, structure_parameters, structure_type, structure_length, &
+   !$omp&          fwuv, hm0, hm0_ig, &
+   !$omp&          tauwu, tauwv, tauwu0, tauwv0, tauwu1, tauwv1, &
+   !$omp&          windu, windv, windu0, windv0, windu1, windv1, windmax, &
+   !$omp&          patm, patm0, patm1, patmb, nmindbnd, &
+   !$omp&          nmi_gbp, index_bdr_gbp, index_zsi_bdr, dzs_bdr, &
+   !$omp&          prcp, prcp0, prcp1, cumprcp, netprcp, qext, &
+   !$omp&          dxminv, dxrinv, dyrinv, dxm2inv, dxr2inv, dyr2inv, dxrinvc, dyrinvc, dxm, dxrm, dyrm, cell_area_m2, cell_area, &
+   !$omp&          gn2uv, fcorio2d, storage_volume, nuvisc, &
+   !$omp&          cuv_index_uv, cuv_index_uv1, cuv_index_uv2, &
+   !$omp&          gnapp2, &
+   !$omp&          timestep_analysis_required_timestep, timestep_analysis_average_required_timestep, timestep_analysis_times_wet, timestep_analysis_times_limiting, &   
+   !$omp&          qinffield, qinfmap, cuminf, scs_rain, scs_Se, scs_P1, scs_F1, scs_S1, rain_T1, &
+   !$omp&          ksfield, GA_head, GA_sigma, GA_sigma_max, GA_F, GA_Lu, inf_kr, horton_kd, horton_fc, horton_f0, &
+   !$omp&          bucket_volume, bucket_capacity, bucket_k, bucket_drain_rate, bucket_loss, bucket_runoff, &
+   !$omp&          urban_drainage_zone_indices, urban_drainage_outfall_index, urban_drainage_qmax, urban_drainage_backflow_coef, &
+   !$omp&          urban_drainage_q_total, urban_drainage_cumulative_volume, &
+   !$omp&          urb_zone_type_id, urb_zone_injection_rate, urb_zone_maximum_capacity, &
+   !$omp&          urb_zone_cumulative_injection, &
+   !$omp&          urb_zone_h_threshold, urb_zone_check_valve, urb_zone_include_outfall, urb_zone_dh_design_min )
    !
    end
    !

@@ -398,7 +398,7 @@ contains
    ! Called from: initialize_src_structures (sfincs_src_structures),
    !   update_src_structures (sfincs_src_structures)
    !
-   !$acc routine seq
+   !$omp declare target
    !
    implicit none
    !

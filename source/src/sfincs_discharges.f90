@@ -378,8 +378,8 @@ contains
       ! Atomic accumulation because two river sources (or a river and a
       ! structure) can share a cell.
       !
-      !$acc parallel loop present( qsrc, qtsrc, nmindsrc, qsrc_ts ) private( nm )
-      !$omp parallel do private( nm ) schedule ( static )
+      !$omp target teams distribute parallel do map(tofrom: qsrc, qtsrc, nmindsrc, qsrc_ts ) &
+      !$omp&    private( nm )
       do isrc = 1, nr_discharge_points
          !
          qtsrc(isrc) = qsrc_ts(isrc, it_prev) + (qsrc_ts(isrc, it_next) - qsrc_ts(isrc, it_prev)) * wt
@@ -387,15 +387,13 @@ contains
          !
          if (nm > 0) then
             !
-            !$acc atomic update
             !$omp atomic
             qsrc(nm) = qsrc(nm) + qtsrc(isrc)
             !
          endif
          !
       enddo
-      !$omp end parallel do
-      !$acc end parallel loop
+      !$omp end target teams distribute parallel do
       !
    end subroutine
    !

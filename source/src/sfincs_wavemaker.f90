@@ -1730,15 +1730,17 @@
    ! hm0 and hm0_ig are pushed to the GPU in update_wave_field (sfincs_snapwave).
    !
    if (wavemaker_timeseries) then
-      !$acc update device(wavemaker_forcing_hm0_ig_t, wavemaker_forcing_setup_t)
+      !$omp target update to(wavemaker_forcing_hm0_ig_t, wavemaker_forcing_setup_t)
    endif
    !
-   !$acc parallel present( wavemaker_index_uv, wavemaker_index_nmi, wavemaker_index_nmb, wavemaker_index_type, &
-   !$acc                  zs, q, hm0, hm0_ig, zb, zbuv, subgrid_z_zmax, &
-   !$acc                  wavemaker_forcing_hm0_ig_t, wavemaker_forcing_setup_t, wavemaker_index_wmfp1, wavemaker_index_wmfp2, wavemaker_fac_wmfp, &
-   !$acc                  wavemaker_uvmean, wavemaker_idir, wavemaker_angfac, wavemaker_uvtrend, & 
-   !$acc                  subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, subgrid_uv_nrep, subgrid_z_zmin, subgrid_uv_havg_zmax)
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: wavemaker_index_uv, wavemaker_index_nmi, wavemaker_index_nmb, &
+   !$omp&                       wavemaker_index_type, zs, q, hm0, hm0_ig, zb, zbuv, subgrid_z_zmax, &
+   !$omp&                       wavemaker_forcing_hm0_ig_t, wavemaker_forcing_setup_t, wavemaker_index_wmfp1, &
+   !$omp&                       wavemaker_index_wmfp2, wavemaker_fac_wmfp, wavemaker_uvmean, wavemaker_idir, &
+   !$omp&                       wavemaker_angfac, wavemaker_uvtrend, subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, &
+   !$omp&                       subgrid_uv_nrep, subgrid_z_zmin, subgrid_uv_havg_zmax ) &
+   !$omp&    private( ib, ip, nmi, nmb, iuv, hnmb, zsnmi, zsnmb, zs0nmb, zig, zinc, dwvm, alpha, beta, hs, setup, ui, &
+   !$omp&              ub, dzuv, facint, zsuv, depthuv, uvm0, zwav_ig_sw, zwav_ig_ts, zwav_inc_sw )
    do ib = 1, wavemaker_nr_uv_points
       !
       ip     = wavemaker_index_uv(ib)
@@ -1857,7 +1859,7 @@
       endif
       !
    enddo
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    call timer_stop('wavemaker')
    !

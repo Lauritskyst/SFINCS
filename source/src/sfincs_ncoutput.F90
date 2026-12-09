@@ -66,7 +66,7 @@
 !
 ! GPU note: when running on GPU (OpenACC), the source array of any new
 ! time-varying output must be synced back to the host before the write call
-! using `!$acc update host(<source>)`.  The helpers themselves run on the
+! using `!$omp target update from(<source>)`.  The helpers themselves run on the
 ! host; they only read host-resident data.
 !
 ! ----------------------------------------------------------------------------
@@ -1448,16 +1448,16 @@ contains
    ! Infiltration state
    ! -------------------------------------------------------
    if (inftype == 'cnb') then
-      !$acc update host(scs_Se)
+      !$omp target update from(scs_Se)
       call write_cell_var(map_file%ncid, map_file%infstate_varid, scs_Se,   ntmapout)
    elseif (inftype == 'gai') then
-      !$acc update host(GA_sigma)
+      !$omp target update from(GA_sigma)
       call write_cell_var(map_file%ncid, map_file%infstate_varid, GA_sigma, ntmapout)
    elseif (inftype == 'hor') then
-      !$acc update host(qinfmap)
+      !$omp target update from(qinfmap)
       call write_cell_var(map_file%ncid, map_file%infstate_varid, qinfmap,  ntmapout, scale=3600000.0)
    elseif (inftype == 'bkt') then
-      !$acc update host(bucket_volume)
+      !$omp target update from(bucket_volume)
       call write_cell_var(map_file%ncid, map_file%infstate_varid, bucket_volume, ntmapout)
    endif
    !
@@ -1501,7 +1501,7 @@ contains
               mask=snapwave_H)
       endif
       if (wavemaker) then
-         !$acc update host(zsm)
+         !$omp target update from(zsm)
          call write_cell_var(map_file%ncid, map_file%zsm_varid, zsm, ntmapout)
       endif
    endif
@@ -1594,19 +1594,19 @@ contains
       !
       if (infiltration) then
          !
-         !$acc update host(qinfmap)
+         !$omp target update from(qinfmap)
          call write_point_var(his_file%qinf_varid, qinfmap, nthisout, scale=3600000.0)
          !
          if (inftype == 'cnb') then
-            !$acc update host(scs_Se)
+            !$omp target update from(scs_Se)
             call write_point_var(his_file%S_varid, scs_Se, nthisout)
          elseif (inftype == 'gai') then
-            !$acc update host(GA_sigma)
+            !$omp target update from(GA_sigma)
             call write_point_var(his_file%S_varid, GA_sigma, nthisout)
          elseif (inftype == 'hor') then
             call write_point_var(his_file%S_varid, qinfmap, nthisout, scale=3600000.0)
          elseif (inftype == 'bkt') then
-            !$acc update host(bucket_volume)
+            !$omp target update from(bucket_volume)
             call write_point_var(his_file%S_varid, bucket_volume, nthisout)
          endif
          !
@@ -1630,7 +1630,7 @@ contains
          endif
          !
          if (wavemaker) then
-            !$acc update host(zsm)
+            !$omp target update from(zsm)
             call write_point_var(his_file%zsm_varid, zsm, nthisout)
          endif
          !
@@ -1687,7 +1687,7 @@ contains
    endif
    !
    if (nrcrosssections>0) then
-      !$acc update host(q)
+      !$omp target update from(q)
       ! Get fluxes through cross sections (callee allocates qq)
       call get_discharges_through_crosssections(qq)
       !
@@ -1707,13 +1707,13 @@ contains
    !
    if (nr_src_structures>0) then
       !
-      !$acc update host(src_struc_q_now, src_struc_fraction_open)
+      !$omp target update from(src_struc_q_now, src_struc_fraction_open)
       !
       NF90(nf90_put_var(his_file%ncid, his_file%drain_varid, src_struc_q_now, (/1, nthisout/))) ! write per-structure discharge
       NF90(nf90_put_var(his_file%ncid, his_file%drain_fraction_open_varid, src_struc_fraction_open, (/1, nthisout/))) ! write per-structure gate open fraction
       !
       if (any(src_struc_type == structure_dike_breach)) then
-         !$acc update host(src_struc_breach_width)
+         !$omp target update from(src_struc_breach_width)
          NF90(nf90_put_var(his_file%ncid, his_file%breach_width_varid, src_struc_breach_width, (/1, nthisout/))) ! write breach width
       endif
       !
@@ -1721,7 +1721,7 @@ contains
    !
    if (nr_discharge_points>0 .and. store_river_discharge) then
       !
-      !$acc update host(qtsrc)
+      !$omp target update from(qtsrc)
       !
       NF90(nf90_put_var(his_file%ncid, his_file%river_varid, qtsrc, (/1, nthisout/))) ! write per-river-source discharge
       !
@@ -1729,7 +1729,7 @@ contains
    !
    if (nr_urban_drainage_zones > 0 .and. store_urban_drainage_discharge) then
       !
-      !$acc update host(urban_drainage_q_total)
+      !$omp target update from(urban_drainage_q_total)
       !
       NF90(nf90_put_var(his_file%ncid, his_file%urbdrain_varid, urban_drainage_q_total, (/1, nthisout/))) ! write per-zone total discharge
       !
@@ -1832,7 +1832,7 @@ contains
    !
    ! Cumulative urban drainage depth (drained volume / cell area)
    if (store_cumulative_urban_drainage .and. urban_drainage) then
-      !$acc update host(urban_drainage_cumulative_volume)
+      !$omp target update from(urban_drainage_cumulative_volume)
       allocate(urbdrain_depth(np))
       do nm = 1, np
          if (crsgeo) then

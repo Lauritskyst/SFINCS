@@ -93,12 +93,10 @@ module sfincs_timestep_analysis
       real*4, intent(in) :: min_dt
       integer            :: ip
       !
-      !$omp parallel &
-      !$omp private ( ip )
-      !$omp do
-      !$acc parallel, present( timestep_analysis_average_required_timestep, timestep_analysis_required_timestep, timestep_analysis_times_wet, timestep_analysis_times_limiting, kcuv, kfuv)
-      !$acc loop gang vector
-      !
+      !$omp target teams distribute parallel do map(tofrom: timestep_analysis_average_required_timestep, &
+      !$omp&                       timestep_analysis_required_timestep, timestep_analysis_times_wet, &
+      !$omp&                       timestep_analysis_times_limiting, kcuv, kfuv ) &
+      !$omp&    private( ip )
       do ip = 1, npuv
          !
          if (kcuv(ip) == 1 .or. kcuv(ip) == 6) then
@@ -128,9 +126,7 @@ module sfincs_timestep_analysis
          endif         
          !
       enddo
-      !$omp end do
-      !$omp end parallel
-      !$acc end parallel         
+      !$omp end target teams distribute parallel do
       !
    end subroutine timestep_analysis_update
 
@@ -163,9 +159,9 @@ module sfincs_timestep_analysis
    !
    ! Copy arrays from GPU to CPU
    !
-   !$acc update host(timestep_analysis_average_required_timestep)
-   !$acc update host(timestep_analysis_times_wet)
-   !$acc update host(timestep_analysis_times_limiting)       
+   !$omp target update from(timestep_analysis_average_required_timestep)
+   !$omp target update from(timestep_analysis_times_wet)
+   !$omp target update from(timestep_analysis_times_limiting)       
    !
    do nm = 1, np
       !

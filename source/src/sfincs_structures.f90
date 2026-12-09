@@ -731,8 +731,9 @@
    !
    call timer_start('structures')
    !
-   !$acc parallel, present(zs, q, uv, structure_uv_index, uv_index_z_nm, uv_index_z_nmu, structure_parameters, structure_type, structure_length)
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: zs, q, uv, structure_uv_index, uv_index_z_nm, uv_index_z_nmu, &
+   !$omp&                       structure_parameters, structure_type, structure_length ) &
+   !$omp&    private( istruc, ip, nm, nmu, ikf, idir, zsnm, zsnmu, cweir, Cd, m, h1, h2, qstruc )
    do istruc = 1, nrstructures
       !
       ip     = structure_uv_index(istruc)
@@ -798,7 +799,7 @@
       q(ip)  = qstruc*idir ! Add relaxation here !!!
       !
    enddo
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    call timer_stop('structures')
    !

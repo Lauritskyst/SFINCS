@@ -1002,7 +1002,7 @@ contains
    ! entries on the device with stale host values, but those are recomputed on the
    ! device right below.
    !
-   !$acc update device( zsb0, zsb )
+   !$omp target update to( zsb0, zsb )
    !
    if (downstream_river_boundaries_in_mask) then
       !
@@ -1011,9 +1011,9 @@ contains
       ! Get water levels from inside model, and adjust for slope.
       ! Done on the device, as it needs the current water levels zs.
       !
-      !$acc parallel loop present( kcs, zs, zb, subgrid_z_zmin, zsb, zsb0, nmindbnd, index_bdr_gbp, index_zsi_bdr, dzs_bdr ) &
-      !$acc               private( nmb, ibdr, zst )
-      !$omp parallel do private ( nmb, ibdr, zst ) if(ngbnd > 10000)
+      !$omp target teams distribute parallel do map(tofrom: kcs, zs, zb, subgrid_z_zmin, zsb, zsb0, nmindbnd, &
+      !$omp&                       index_bdr_gbp, index_zsi_bdr, dzs_bdr ) &
+      !$omp&    private( nmb, ibdr, zst )
       do ib = 1, ngbnd
          !
          nmb = nmindbnd(ib)
@@ -1042,7 +1042,7 @@ contains
          endif
          !
       enddo
-      !$omp end parallel do
+      !$omp end target teams distribute parallel do
       !
    endif
    !
@@ -1055,8 +1055,8 @@ contains
       ! Lateral boundary u/v points have kcuv=6. They are skipped in update_boundary_fluxes.
       ! Done on the device, as it needs the current water levels zs.
       !
-      !$acc parallel loop present( kcs, zs, nmindbnd, nmi_gbp ) private( nmb )
-      !$omp parallel do private ( nmb ) if(ngbnd > 10000)
+      !$omp target teams distribute parallel do map(tofrom: kcs, zs, nmindbnd, nmi_gbp ) &
+      !$omp&    private( nmb )
       do ib = 1, ngbnd
          !
          nmb = nmindbnd(ib)
@@ -1068,7 +1068,7 @@ contains
          endif
          !
       enddo
-      !$omp end parallel do
+      !$omp end target teams distribute parallel do
       !
    endif
    !
@@ -1104,11 +1104,10 @@ contains
    !
    ! UV fluxes at boundaries
    !
-   !$acc parallel present( index_kcuv2, nmikcuv2, nmbkcuv2, ibkcuv2, kcuv, zs, z_volume, q, uvmean, uv, zb, zbuv, zsb, zsb0, &
-   !$acc                  subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, subgrid_uv_havg_zmax, subgrid_z_zmin, ibuvdir, zsmax, t_zsmax, kcs ) vector_length(32)
-   !$acc loop independent gang vector
-   !$omp parallel private ( ib, indb, nmb, nmi, ip, zsnmi, zsnmb, zs0nmb, zsuv, depthuv, dzuv, iuv, facint, hnmb, ui, ub ) if(nkcuv2 > 10000)
-   !$omp do schedule(dynamic, 64)
+   !$omp target teams distribute parallel do map(tofrom: index_kcuv2, nmikcuv2, nmbkcuv2, ibkcuv2, kcuv, zs, z_volume, &
+   !$omp&                       q, uvmean, uv, zb, zbuv, zsb, zsb0, subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, &
+   !$omp&                       subgrid_uv_havg_zmax, subgrid_z_zmin, ibuvdir, zsmax, t_zsmax, kcs ) &
+   !$omp&    private( ib, indb, nmb, nmi, ip, zsnmi, zsnmb, zs0nmb, zsuv, depthuv, dzuv, iuv, facint, hnmb, ui, ub )
    do ib = 1, nkcuv2
       !
       indb   = ibkcuv2(ib)
@@ -1296,9 +1295,7 @@ contains
       endif
       !
    enddo
-   !$omp end do
-   !$omp end parallel
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 

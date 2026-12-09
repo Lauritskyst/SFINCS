@@ -234,7 +234,7 @@ contains
    !$omp end do
    !$omp end parallel
    !
-   !$acc update device( zs, zsmax )
+   !$omp target update to( zs, zsmax )
    !
    call timer_stop('continuity')
    !

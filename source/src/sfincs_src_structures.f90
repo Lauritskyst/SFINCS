@@ -1017,48 +1017,22 @@ contains
       !
       if (nr_src_structures <= 0) return
       !
-      !$acc parallel loop present( z_volume, zs, zb, qsrc, src_struc_q_now, &
-      !$acc                        src_struc_nm_s1, src_struc_nm_s2, &
-      !$acc                        src_struc_nm_o1, src_struc_nm_o2, &
-      !$acc                        src_struc_type, src_struc_direction, src_struc_shape, &
-      !$acc                        src_struc_q, src_struc_flow_coef, &
-      !$acc                        src_struc_width, src_struc_sill_elevation, &
-      !$acc                        src_struc_mannings_n, &
-      !$acc                        src_struc_opening_duration, src_struc_closing_duration, &
-      !$acc                        src_struc_height, &
-      !$acc                        src_struc_invert_1, src_struc_invert_2, &
-      !$acc                        src_struc_length, &
-      !$acc                        src_struc_submergence_ratio, &
-      !$acc                        src_struc_z_crest, src_struc_t_breach, src_struc_z_min, &
-      !$acc                        src_struc_B0, src_struc_t0, src_struc_dike_core, &
-      !$acc                        src_struc_breach_width, src_struc_breach_level, &
-      !$acc                        src_struc_distance, src_struc_fraction_open, &
-      !$acc                        src_struc_rule_start, src_struc_rule_count, &
-      !$acc                        rule_list_op, rule_list_id, &
-      !$acc                        rule_opcode, rule_atom, rule_cmp, rule_threshold, &
-      !$acc                        rule_start, rule_length ) &
-      !$acc              private( nm_s1, nm_s2, nm_o1, nm_o2, qq, k, iop, target_frac, &
-      !$acc                       zs_o1, zs_o2, frac, wdt, mng, zsill, dist, dzds, hgate, qq0, alpha, &
-      !$acc                       dh, a_eff, &
-      !$acc                       h_up, h_dn, qq_sign, &
-      !$acc                       d_bar, h_in, r_hyd, k_tot, q_in, q_out, &
-      !$acc                       hgt, angle_seg, y_cen, &
-      !$acc                       crest_breach, width_breach, z_crest_breach, z_min_breach, &
-      !$acc                       tstart_breach, tstart_widening, t_phase1_deepening, &
-      !$acc                       vk_f1, vk_f2, uc_material, elapsed_widening_hr, dt_hr, &
-      !$acc                       widening_deceleration, widening_rate )
-      !$omp parallel do &
-      !$omp   private( nm_s1, nm_s2, nm_o1, nm_o2, qq, k, iop, target_frac, &
-      !$omp            zs_o1, zs_o2, frac, wdt, mng, zsill, dist, dzds, hgate, qq0, alpha, &
-      !$omp            dh, a_eff, &
-      !$omp            h_up, h_dn, qq_sign, &
-      !$omp            d_bar, h_in, r_hyd, k_tot, q_in, q_out, &
-      !$omp            hgt, angle_seg, y_cen, &
-      !$omp            crest_breach, width_breach, z_crest_breach, z_min_breach, &
-      !$omp            tstart_breach, tstart_widening, t_phase1_deepening, &
-      !$omp            vk_f1, vk_f2, uc_material, elapsed_widening_hr, dt_hr, &
-      !$omp            widening_deceleration, widening_rate ) &
-      !$omp   schedule ( static )
+      !$omp target teams distribute parallel do map(tofrom: z_volume, zs, zb, qsrc, src_struc_q_now, src_struc_nm_s1, &
+      !$omp&                       src_struc_nm_s2, src_struc_nm_o1, src_struc_nm_o2, src_struc_type, &
+      !$omp&                       src_struc_direction, src_struc_shape, src_struc_q, src_struc_flow_coef, &
+      !$omp&                       src_struc_width, src_struc_sill_elevation, src_struc_mannings_n, &
+      !$omp&                       src_struc_opening_duration, src_struc_closing_duration, src_struc_height, &
+      !$omp&                       src_struc_invert_1, src_struc_invert_2, src_struc_length, &
+      !$omp&                       src_struc_submergence_ratio, src_struc_z_crest, src_struc_t_breach, src_struc_z_min, &
+      !$omp&                       src_struc_B0, src_struc_t0, src_struc_dike_core, src_struc_breach_width, &
+      !$omp&                       src_struc_breach_level, src_struc_distance, src_struc_fraction_open, &
+      !$omp&                       src_struc_rule_start, src_struc_rule_count, rule_list_op, rule_list_id, rule_opcode, &
+      !$omp&                       rule_atom, rule_cmp, rule_threshold, rule_start, rule_length ) &
+      !$omp&    private( nm_s1, nm_s2, nm_o1, nm_o2, qq, k, iop, target_frac, zs_o1, zs_o2, frac, wdt, mng, zsill, &
+      !$omp&              dist, dzds, hgate, qq0, alpha, dh, a_eff, h_up, h_dn, qq_sign, d_bar, h_in, r_hyd, k_tot, &
+      !$omp&              q_in, q_out, hgt, angle_seg, y_cen, crest_breach, width_breach, z_crest_breach, z_min_breach, &
+      !$omp&              tstart_breach, tstart_widening, t_phase1_deepening, vk_f1, vk_f2, uc_material, &
+      !$omp&              elapsed_widening_hr, dt_hr, widening_deceleration, widening_rate )
       do istruc = 1, nr_src_structures
          !
          nm_s1 = src_struc_nm_s1(istruc)
@@ -1518,18 +1492,15 @@ contains
             ! convention qq > 0 means flow nm_s1 -> nm_s2, so qq is subtracted
             ! at endpoint 1 and added at endpoint 2.
             !
-            !$acc atomic update
             !$omp atomic
             qsrc(nm_s1) = qsrc(nm_s1) - qq
-            !$acc atomic update
             !$omp atomic
             qsrc(nm_s2) = qsrc(nm_s2) + qq
             !
          endif
          !
       enddo
-      !$omp end parallel do
-      !$acc end parallel loop
+      !$omp end target teams distribute parallel do
       !
    end subroutine
    !

@@ -135,7 +135,6 @@ contains
    !
    real*4    :: min_dt_ip
    !
-   real*4, dimension(:), allocatable :: swap                 ! work array to swap q and q0, uv and uv0
    !
    logical   :: iok
    !
@@ -147,54 +146,51 @@ contains
        !
        ! Do in loop for updating on GPU
        !
-       !$acc parallel, present( timestep_analysis_required_timestep )
-       !$omp parallel &
-       !$omp private ( ip )
-       !$omp do
-       !$acc loop gang vector       
+       !$omp target teams distribute parallel do map(tofrom: timestep_analysis_required_timestep ) &
+       !$omp&    private( ip )
        do ip = 1, npuv
           ! 
           timestep_analysis_required_timestep(ip) = dtmax ! Reset per-cell limits; dry cells will retain dtmax
           !
        enddo
-       !$acc end parallel
-       !$omp end do
-       !$omp end parallel       
+       !$omp end target teams distribute parallel do
        !
    endif   
    !
-   ! Flux and velocity from the previous time step. The arrays are swapped instead of copied:
-   ! q0 and uv0 now hold the previous time step, q and uv hold older values and are overwritten
-   ! below at every point. Points that are not computed here (open boundaries, structures, wave
-   ! makers, inactive points) get the previous-step value, as with a copy. The dummy point
-   ! npuv + ncuv + 1 is 0.0 in both sets of arrays.
+   ! Flux and velocity from the previous time step. On the GPU the previous-step
+   ! values are kept in q0 and uv0 by a device-side copy of q and uv (the OpenACC
+   ! version swapped the host allocatables instead, which does not work with OpenMP
+   ! target data mapping). q and uv hold older values and are overwritten below at
+   ! every point. Points that are not computed here (open boundaries, structures, wave
+   ! makers, inactive points) get the previous-step value, as with a copy. The dummy
+   ! point npuv + ncuv + 1 is 0.0 in both sets of arrays.
    !
-   call move_alloc(q0, swap)
-   call move_alloc(q, q0)
-   call move_alloc(swap, q)
-   !
-   call move_alloc(uv0, swap)
-   call move_alloc(uv, uv0)
-   call move_alloc(swap, uv)
+   !$omp target teams distribute parallel do map(tofrom: q, q0, uv, uv0)
+   do ip = 1, npuv + ncuv + 1
+      !
+      q0(ip)  = q(ip)
+      uv0(ip) = uv(ip)
+      !
+   enddo
+   !$omp end target teams distribute parallel do
    !
    ! For some reason, it is necessary to set num_gangs here! Without, the program launches only 1 gang, and everything becomes VERY slow!
    !
-   !$acc parallel, present( kcuv, kfuv, zs, q, q0, uv, uv0, zsderv, z_wetfrac, &
-   !$acc                    uv_flags_iref, uv_flags_type, uv_flags_dir, mask_adv, &
-   !$acc                    subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, subgrid_uv_nrep, subgrid_uv_pwet, &
-   !$acc                    subgrid_uv_havg_zmax, subgrid_uv_nrep_zmax, subgrid_uv_fnfit, subgrid_uv_navg_w, &
-   !$acc                    uv_index_z_nm, uv_index_z_nmu, uv_index_u_nmd, uv_index_u_nmu, uv_index_u_ndm, uv_index_u_num, &
-   !$acc                    uv_index_v_ndm, uv_index_v_ndmu, uv_index_v_nm, uv_index_v_nmu, cuv_index_uv, cuv_index_uv1, cuv_index_uv2, &
-   !$acc                    zb, zbuv, zbuvmx, tauwu, tauwv, patm, fwuv, gn2uv, dxminv, dxrinv, dyrinv, dxm2inv, dxr2inv, dyr2inv, &
-   !$acc                    dxrinvc, dyrinvc, fcorio2d, nuvisc, z_volume, gnapp2, timestep_analysis_required_timestep ) num_gangs( 1024 ) vector_length( 128 )
-   !$omp parallel &
-   !$omp private ( ip,hu,qfr,qsm,qx_nm,nm,nmu,dzdx,frc,idir,itype,iref,dxuvinv,dxuv2inv,dyuvinv,dyuv2inv, &
-   !$omp           qx_nmd,qx_nmu,qy_nm,qy_ndm,qy_nmu,qy_ndmu,uu_nm,uu_nmd,uu_nmu,uu_num,uu_ndm,vu, & 
-   !$omp           fcoriouv,gnavg2,iok,zsu,dzuv,iuv,facint,fwmax,zmax,zmin,one_minus_facint,dqxudx,dqyudy,uu,ud,qu,qd,qy,hwet,phi,adv,mdrv,phiz,fac,hu73,hu13,i_cbrt,min_dt_ip, &
-   !$omp           q_abs,q_k,q_ref,wt_nmd,wt_nmu,wt_ndm,wt_num ) &
-   !$omp reduction ( min : min_dt  )
-   !$omp do schedule ( dynamic, 256 )
-   !$acc loop, reduction( min : min_dt ), gang, vector
+   !$omp target teams distribute parallel do map(tofrom: kcuv, kfuv, zs, q, q0, uv, uv0, zsderv, z_wetfrac, &
+   !$omp&                       uv_flags_iref, uv_flags_type, uv_flags_dir, mask_adv, subgrid_uv_zmin, subgrid_uv_zmax, &
+   !$omp&                       subgrid_uv_havg, subgrid_uv_nrep, subgrid_uv_pwet, subgrid_uv_havg_zmax, &
+   !$omp&                       subgrid_uv_nrep_zmax, subgrid_uv_fnfit, subgrid_uv_navg_w, uv_index_z_nm, &
+   !$omp&                       uv_index_z_nmu, uv_index_u_nmd, uv_index_u_nmu, uv_index_u_ndm, uv_index_u_num, &
+   !$omp&                       uv_index_v_ndm, uv_index_v_ndmu, uv_index_v_nm, uv_index_v_nmu, cuv_index_uv, &
+   !$omp&                       cuv_index_uv1, cuv_index_uv2, zb, zbuv, zbuvmx, tauwu, tauwv, patm, fwuv, gn2uv, &
+   !$omp&                       dxminv, dxrinv, dyrinv, dxm2inv, dxr2inv, dyr2inv, dxrinvc, dyrinvc, fcorio2d, nuvisc, &
+   !$omp&                       z_volume, gnapp2, timestep_analysis_required_timestep ) &
+   !$omp&    private( ip, hu, qfr, qsm, qx_nm, nm, nmu, dzdx, frc, idir, itype, iref, dxuvinv, dxuv2inv, dyuvinv, &
+   !$omp&              dyuv2inv, qx_nmd, qx_nmu, qy_nm, qy_ndm, qy_nmu, qy_ndmu, uu_nm, uu_nmd, uu_nmu, uu_num, uu_ndm, &
+   !$omp&              vu, fcoriouv, gnavg2, iok, zsu, dzuv, iuv, facint, fwmax, zmax, zmin, one_minus_facint, dqxudx, &
+   !$omp&              dqyudy, uu, ud, qu, qd, qy, hwet, phi, adv, mdrv, phiz, fac, hu73, hu13, i_cbrt, min_dt_ip, &
+   !$omp&              q_abs, q_k, q_ref, wt_nmd, wt_nmu, wt_ndm, wt_num ) &
+   !$omp&    reduction( min : min_dt )
    do ip = 1, npuv
       !
       if (kcuv(ip) == 1 .or. kcuv(ip) == 6) then
@@ -886,20 +882,15 @@ contains
       endif
       !
    enddo
-   !$omp end do
-   !$omp end parallel
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    if (ncuv > 0) then
       !
       ! Loop through combined uv points and determine average uv and q
       ! The combined q and uv values are used in the continuity equation and in the netcdf output
       !
-      !$omp parallel &
-      !$omp private ( icuv )
-      !$omp do
-      !$acc parallel, present( q, uv, cuv_index_uv, cuv_index_uv1, cuv_index_uv2  )
-      !$acc loop gang vector
+      !$omp target teams distribute parallel do map(tofrom: q, uv, cuv_index_uv, cuv_index_uv1, cuv_index_uv2 ) &
+      !$omp&    private( icuv )
       do icuv = 1, ncuv
          !
          ! Average of the two uv points
@@ -908,9 +899,7 @@ contains
          uv(cuv_index_uv(icuv)) = (uv(cuv_index_uv1(icuv)) + uv(cuv_index_uv2(icuv))) / 2
          !
       enddo
-      !$acc end parallel
-      !$omp end do
-      !$omp end parallel
+      !$omp end target teams distribute parallel do
       !
    endif
    !

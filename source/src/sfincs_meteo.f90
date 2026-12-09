@@ -1365,15 +1365,10 @@ contains
       twfact  = (t - meteo_t0) / (meteo_t1 - meteo_t0)
       onemintwfact = 1.0 - twfact
       !
-      !$omp parallel &
-      !$omp private ( nm )
-      !$omp do
-      !$acc parallel, present( tauwu, tauwv,  tauwu0, tauwv0, tauwu1, tauwv1, &
-      !$acc                    windu, windv, windu0, windv0, windu1, windv1, windmax, &
-      !$acc                    patm, patm0, patm1, &
-      !$acc                    prcp, prcp0, prcp1, cumprcp, &
-      !$acc                    zs, zb, z_volume )
-      !$acc loop independent gang vector
+      !$omp target teams distribute parallel do map(tofrom: tauwu, tauwv, tauwu0, tauwv0, tauwu1, tauwv1, windu, &
+      !$omp&                       windv, windu0, windv0, windu1, windv1, windmax, patm, patm0, patm1, prcp, prcp0, &
+      !$omp&                       prcp1, cumprcp, zs, zb, z_volume ) &
+      !$omp&    private( nm )
       do nm = 1, np
          !
          if (wind) then
@@ -1433,9 +1428,7 @@ contains
          endif   
          !
       enddo   
-      !$omp end do
-      !$omp end parallel
-      !$acc end parallel
+      !$omp end target teams distribute parallel do
       !
       ! Apply spin-up factor
       !
@@ -1444,11 +1437,8 @@ contains
          smfac = (t - t0) / (tspinup - t0)
          oneminsmfac = 1.0 - smfac
          !
-         !$omp parallel &
-         !$omp private ( nm )
-         !$omp do
-         !$acc parallel, present( tauwu, tauwv, patm, prcp, zs, zb, z_volume )
-         !$acc loop gang vector
+         !$omp target teams distribute parallel do map(tofrom: tauwu, tauwv, patm, prcp, zs, zb, z_volume ) &
+         !$omp&    private( nm )
          do nm = 1, np
             !
             if (wind) then
@@ -1482,9 +1472,7 @@ contains
             endif   
             !
          enddo   
-         !$omp end do
-         !$omp end parallel
-         !$acc end parallel
+         !$omp end target teams distribute parallel do
          !
       endif         
       !   
@@ -1492,18 +1480,17 @@ contains
          !
          ! Update atmospheric pressure at boundary points (patmb)
          !
-         !$acc parallel, present( patmb, nmindbnd, patm )
-         !$acc loop independent gang vector
+         !$omp target teams distribute parallel do map(tofrom: patmb, nmindbnd, patm )
          do ib = 1, ngbnd
             !
             patmb(ib) = patm(nmindbnd(ib))
             !
          enddo
-         !$acc end parallel
+         !$omp end target teams distribute parallel do
          !
          ! patmb is used at boundary points in the CPU part of update_boundary_conditions (should try to make this faster)
          !
-         !$acc update host(patmb)
+         !$omp target update from(patmb)
          !
       endif
       !   
@@ -1534,8 +1521,8 @@ contains
    !
    if (precip) then
       !
-      !$acc parallel loop present( qsrc, prcp, cell_area, cell_area_m2, z_flags_iref )
-      !$omp parallel do default(shared) private(nm) schedule(static)
+      !$omp target teams distribute parallel do map(tofrom: qsrc, prcp, cell_area, cell_area_m2, z_flags_iref ) &
+      !$omp&    private( nm )
       do nm = 1, np
          !
          if (crsgeo) then
@@ -1545,7 +1532,7 @@ contains
          endif
          !
       enddo
-      !$omp end parallel do
+      !$omp end target teams distribute parallel do
       !
    endif
    !
@@ -1629,19 +1616,13 @@ contains
    twu = vmag**2 * cos(vdir) * rhoa * cd / rhow
    twv = vmag**2 * sin(vdir) * rhoa * cd / rhow
    !
-   !$omp parallel &
-   !$omp private ( nm ) &
-   !$omp shared ( tauwu,tauwv )
-   !$omp do
-   !$acc parallel, present( tauwu, tauwv )
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: tauwu, tauwv ) &
+   !$omp&    private( nm )
    do nm = 1, np
       tauwu(nm) = twu
       tauwv(nm) = twv
    enddo
-   !$acc end parallel
-   !$omp end do
-   !$omp end parallel
+   !$omp end target teams distribute parallel do
    !
    if (store_wind) then
       !
@@ -1650,19 +1631,13 @@ contains
       wu = vmag * cos(vdir)
       wv = vmag * sin(vdir)
       !
-      !$omp parallel &
-      !$omp private ( nm ) &
-      !$omp shared ( windu, windv )
-      !$omp do
-      !$acc parallel, present( windu, windv )
-      !$acc loop independent gang vector
+      !$omp target teams distribute parallel do map(tofrom: windu, windv ) &
+      !$omp&    private( nm )
       do nm = 1, np
          windu(nm) = wu
          windv(nm) = wv
       enddo
-      !$acc end parallel
-      !$omp end do
-      !$omp end parallel
+      !$omp end target teams distribute parallel do
       !
    endif
    !
@@ -1718,11 +1693,8 @@ contains
    !
    ptmp = ptmp / (1000 * 3600) ! rain in m/s
    !
-   !$omp parallel &
-   !$omp private ( nm )
-   !$omp do
-   !$acc parallel present( prcp, cumprcp )
-   !$acc loop gang vector
+   !$omp target teams distribute parallel do map(tofrom: prcp, cumprcp ) &
+   !$omp&    private( nm )
    do nm = 1, np
       !
       prcp(nm)    = ptmp
@@ -1732,9 +1704,7 @@ contains
       endif   
       !
    enddo   
-   !$acc end parallel
-   !$omp end do
-   !$omp end parallel
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -1785,17 +1755,17 @@ contains
    !
    ! Update wind and atmospheric pressure fields on device
    !
-   !$acc update device( tauwu0, tauwu1, tauwv0, tauwv1, patm0, patm1 )
+   !$omp target update to( tauwu0, tauwu1, tauwv0, tauwv1, patm0, patm1 )
    !
    if (store_wind) then
       !
-      !$acc update device( windu0, windu1, windv0, windv1 )
+      !$omp target update to( windu0, windu1, windv0, windv1 )
       !
    endif
    !   
    if (precip) then
       !
-      !$acc update device( prcp0, prcp1 )
+      !$omp target update to( prcp0, prcp1 )
       !
    endif
    !

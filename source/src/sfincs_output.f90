@@ -228,40 +228,40 @@ module sfincs_output
    !
    if (write_map .or. write_his .or. write_rst) then
       !
-      !$acc update host(zs)
+      !$omp target update from(zs)
       !
       if (store_cumulative_precipitation) then
          !      
-         !$acc update host(prcp)
+         !$omp target update from(prcp)
          !
       endif   
       !
       if (store_velocity) then
          !      
-         !$acc update host(uv)
+         !$omp target update from(uv)
          !
       endif   
       !
       if (write_rst) then
          !
-         !$acc update host(q)
-         !$acc update host(uvmean)
+         !$omp target update from(q)
+         !$omp target update from(uvmean)
          !
          if (inftype == 'cnb') then
-            !$acc update host(scs_Se)
+            !$omp target update from(scs_Se)
          elseif (inftype == 'gai') then
-            !$acc update host(GA_sigma, GA_F)
+            !$omp target update from(GA_sigma, GA_F)
          elseif (inftype == 'hor') then
-            !$acc update host(rain_T1)
+            !$omp target update from(rain_T1)
          endif
          !
       endif
       !
       if (store_meteo) then
          !
-         !$acc update host(windu)
-         !$acc update host(windv)
-         !$acc update host(patm)
+         !$omp target update from(windu)
+         !$omp target update from(windv)
+         !$omp target update from(patm)
          !
       endif
       !
@@ -270,11 +270,11 @@ module sfincs_output
       if (write_map) then
          !
          if (store_zvolume) then
-            !$acc update host(z_volume)
+            !$omp target update from(z_volume)
          endif
          !
          if (store_storagevolume) then
-            !$acc update host(storage_volume)
+            !$omp target update from(storage_volume)
          endif
          !
       endif
@@ -299,39 +299,39 @@ module sfincs_output
    !
    if (write_max .and. dtmaxout > 0.0) then
       !
-      !$acc update host(zsmax)
+      !$omp target update from(zsmax)
       !
       if (store_maximum_velocity) then
-         !$acc update host(vmax)
+         !$omp target update from(vmax)
       endif
       !
       if (store_maximum_flux) then
-         !$acc update host(qmax)
+         !$omp target update from(qmax)
       endif      
       !      
       if (store_twet) then
-         !$acc update host(twet)
+         !$omp target update from(twet)
       endif
       if (store_t_zsmax) then
-         !$acc update host(t_zsmax)
+         !$omp target update from(t_zsmax)
       endif
       !
       if (store_cumulative_precipitation) then
-         !$acc update host(cumprcp)
+         !$omp target update from(cumprcp)
       endif
       !
       if (store_zvolume_max) then
-         !$acc update host(zvolmax)
+         !$omp target update from(zvolmax)
       endif
       !
       ! cuminf is updated on the device for all infiltration types and written whenever infiltration is on
       !
       if (infiltration) then
-         !$acc update host(cuminf)
+         !$omp target update from(cuminf)
       endif
       !
       if (store_wind_max) then
-         !$acc update host(windmax)
+         !$omp target update from(windmax)
       endif
       !
       if (outputtype_map == 'net') then
@@ -393,34 +393,34 @@ module sfincs_output
    !
    if (store_maximum_waterlevel) then
       zsmax = -999.0 ! Set zsmax back to a small value
-      !$acc update device(zsmax)
+      !$omp target update to(zsmax)
    endif
    !
    if (store_zvolume_max) then
       zvolmax = 0.0 ! Set zvolmax back to zero
-      !$acc update device(zvolmax)
+      !$omp target update to(zvolmax)
    endif
    !
    if (store_maximum_velocity) then
       vmax = -999.0 ! Set vmax back to a small value
-      !$acc update device(vmax)
+      !$omp target update to(vmax)
    endif
    !
    if (store_maximum_flux) then
       qmax = -999.0 ! Set qmax back to a small value
-      !$acc update device(qmax)
+      !$omp target update to(qmax)
    endif
    !
    ! Note: cumprcp is deliberately not reset; it is cumulative since t=0 and used by the Curve Number infiltration
    !
    if (store_twet) then
       twet = 0.0 ! Set twet back to 0.0
-      !$acc update device(twet)
+      !$omp target update to(twet)
    endif
    !
    if (store_t_zsmax) then
       t_zsmax = -999.0 ! Set t_zsmax back to a small value
-      !$acc update device(t_zsmax)
+      !$omp target update to(t_zsmax)
    endif
    !
    end subroutine
@@ -845,7 +845,7 @@ module sfincs_output
    !   
    if (nrcrosssections>0) then
       !
-      !$acc update host(q)
+      !$omp target update from(q)
       !      
       ! Determine fluxes through cross sections
       !

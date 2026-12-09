@@ -489,20 +489,17 @@ contains
       !
       if (nr_urban_drainage_zones <= 0) return
       !
-      !$acc kernels present(urban_drainage_q_total)
+      !$omp target map(tofrom: urban_drainage_q_total )
       urban_drainage_q_total = 0.0
-      !$acc end kernels
+      !$omp end target
       !
-      !$acc parallel loop present( qsrc, zs, zb, subgrid_z_zmin,z_volume, cell_area, cell_area_m2, z_flags_iref, &
-      !$acc                        urban_drainage_zone_indices, urban_drainage_outfall_index, &
-      !$acc                        urban_drainage_qmax, urban_drainage_backflow_coef, &
-      !$acc                        urban_drainage_q_total, urban_drainage_cumulative_volume, &
-      !$acc                        urb_zone_type_id, urb_zone_maximum_capacity, urb_zone_cumulative_injection, &
-      !$acc                        urb_zone_h_threshold, urb_zone_check_valve, urb_zone_include_outfall ) &
-      !$acc                reduction(+:urban_drainage_q_total)
-      !$omp parallel do default(shared) &
-      !$omp private(nm, iz, io, type_id, dzs, qd, area_nm, h_cell, ramp, draining) &
-      !$omp reduction(+:urban_drainage_q_total) schedule(static)
+      !$omp target teams distribute parallel do map(tofrom: qsrc, zs, zb, subgrid_z_zmin, z_volume, cell_area, &
+      !$omp&                       cell_area_m2, z_flags_iref, urban_drainage_zone_indices, &
+      !$omp&                       urban_drainage_outfall_index, urban_drainage_qmax, urban_drainage_backflow_coef, &
+      !$omp&                       urban_drainage_q_total, urban_drainage_cumulative_volume, urb_zone_type_id, &
+      !$omp&                       urb_zone_maximum_capacity, urb_zone_cumulative_injection, urb_zone_h_threshold, &
+      !$omp&                       urb_zone_check_valve, urb_zone_include_outfall ) &
+      !$omp&    private( nm, iz, io, type_id, dzs, qd, area_nm, h_cell, ramp, draining )
       do nm = 1, np
          !
          iz = urban_drainage_zone_indices(nm)
@@ -609,25 +606,27 @@ contains
          endif
          !
          ! qsrc(nm) is unique per iteration (loop is over nm), no race.
-         ! The zone accumulator urban_drainage_q_total(iz) is summed via
-         ! the reduction(+) clause on the parent directive, so each
-         ! thread / gang gets a private copy that is combined at loop end.
+         ! The zone accumulator urban_drainage_q_total(iz) is summed with
+         ! an atomic update: cells of the same zone can be handled by
+         ! different threads.
          !
          qsrc(nm) = qsrc(nm) - qd
          !
+         !$omp atomic update
          urban_drainage_q_total(iz) = urban_drainage_q_total(iz) + qd
          !
          urban_drainage_cumulative_volume(nm) = urban_drainage_cumulative_volume(nm) + qd * dt
          !
       enddo
-      !$omp end parallel do
+      !$omp end target teams distribute parallel do
       !
       ! Second pass: for piped_drainage zones, deposit the per-zone flux
       ! at the outfall cell; for injection_well zones, accumulate the
       ! cumulative injected volume.
       !
-      !$acc parallel loop present( qsrc, urban_drainage_outfall_index, urban_drainage_q_total, &
-      !$acc                        urb_zone_type_id, urb_zone_cumulative_injection )
+      !$omp target teams distribute parallel do map(tofrom: qsrc, urban_drainage_outfall_index, &
+      !$omp&                       urban_drainage_q_total, urb_zone_type_id, urb_zone_cumulative_injection ) &
+      !$omp&    private( io )
       do iz = 1, nr_urban_drainage_zones
          !
          if (urb_zone_type_id(iz) == urb_type_piped_drainage) then
@@ -635,7 +634,7 @@ contains
             io = urban_drainage_outfall_index(iz)
             if (io <= 0) cycle
             !
-            !$acc atomic update
+            !$omp atomic update
             qsrc(io) = qsrc(io) + urban_drainage_q_total(iz)
             !
          else
@@ -647,6 +646,7 @@ contains
          endif
          !
       enddo
+      !$omp end target teams distribute parallel do
       !
    end subroutine
    !

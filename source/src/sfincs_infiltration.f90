@@ -427,8 +427,9 @@ contains
    !
    ! Also keep track of the cumulative infiltration (m), for all infiltration types
    !
-   !$acc parallel loop present( qsrc, qinfmap, cuminf, cell_area, cell_area_m2, z_flags_iref )
-   !$omp parallel do default(shared) private(nm) schedule(static)
+   !$omp target teams distribute parallel do map(tofrom: qsrc, qinfmap, cuminf, cell_area, cell_area_m2, &
+   !$omp&                       z_flags_iref ) &
+   !$omp&    private( nm )
    do nm = 1, np
       !
       if (crsgeo) then
@@ -442,7 +443,7 @@ contains
       endif
       !
    enddo
-   !$omp end parallel do
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -786,11 +787,8 @@ contains
    !
    integer :: nm
    !
-   !$omp parallel &
-   !$omp private ( nm )
-   !$omp do
-   !$acc parallel present( qinfmap, qinffield, z_volume, zs, zb )
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: qinfmap, qinffield, z_volume, zs, zb ) &
+   !$omp&    private( nm )
    do nm = 1, np
       !
       qinfmap(nm) = qinffield(nm) ! Set spatially varying infiltration field
@@ -812,9 +810,7 @@ contains
       endif
       !
    enddo
-   !$omp end do
-   !$omp end parallel
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -838,11 +834,8 @@ contains
    real*4  :: Qq
    real*4  :: I
    !
-   !$omp parallel &
-   !$omp private ( Qq,I,nm )
-   !$omp do
-   !$acc parallel present( qinfmap, qinffield, prcp, cumprcp, cuminf )
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: qinfmap, qinffield, prcp, cumprcp, cuminf ) &
+   !$omp&    private( Qq, I, nm )
    do nm = 1, np
       !
       ! Check if Ia (0.2 x S) is larger than cumulative rainfall
@@ -864,9 +857,7 @@ contains
       endif   
       !
    enddo
-   !$omp end do
-   !$omp end parallel
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -890,11 +881,9 @@ contains
    real*4  :: Qq
    real*4  :: I
    !
-   !$omp parallel &
-   !$omp private ( Qq,I,nm )       
-   !$omp do       
-   !$acc parallel present( qinfmap, prcp, scs_rain, scs_Se, scs_P1, scs_F1, scs_S1, rain_T1, qinffield, inf_kr )
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: qinfmap, prcp, scs_rain, scs_Se, scs_P1, scs_F1, scs_S1, &
+   !$omp&                       rain_T1, qinffield, inf_kr ) &
+   !$omp&    private( Qq, I, nm )
    do nm = 1, np
       !
       ! If there is precip in this grid cell for this time step  
@@ -976,9 +965,7 @@ contains
       endif
       !
    enddo
-   !$omp end do
-   !$omp end parallel
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -1000,12 +987,9 @@ contains
    !
    integer :: nm
    !
-   !$omp parallel &
-   !$omp private ( nm )
-   !$omp do              
-   !$acc parallel present( qinfmap, prcp, rain_T1,  &
-   !$acc                  ksfield, GA_head, GA_sigma, GA_sigma_max, GA_F, GA_Lu, inf_kr )
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: qinfmap, prcp, rain_T1, ksfield, GA_head, GA_sigma, &
+   !$omp&                       GA_sigma_max, GA_F, GA_Lu, inf_kr ) &
+   !$omp&    private( nm )
    do nm = 1, np
       !
       ! If there is precip in this grid cell for this time step?
@@ -1073,9 +1057,7 @@ contains
       endif
       !
    enddo
-   !$omp end do
-   !$omp end parallel
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -1100,12 +1082,9 @@ contains
    real*4  :: I
    real*4  :: hh_local
    !
-   !$omp parallel &
-   !$omp private  ( nm, Qq, I, hh_local )
-   !$omp do              
-   !$acc parallel present( qinfmap, prcp, cell_area_m2, cell_area, z_flags_iref, z_volume, zs, zb, rain_T1,  &
-   !$acc                  horton_kd, horton_fc, horton_f0 )
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: qinfmap, prcp, cell_area_m2, cell_area, z_flags_iref, &
+   !$omp&                       z_volume, zs, zb, rain_T1, horton_kd, horton_fc, horton_f0 ) &
+   !$omp&    private( nm, Qq, I, hh_local )
    do nm = 1, np
       !
       ! Get local water depth estimate
@@ -1200,9 +1179,7 @@ contains
       endif
       !
    enddo
-   !$omp end do
-   !$omp end parallel
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -1224,11 +1201,8 @@ contains
    !
    integer :: nm
    !
-   !$omp parallel &
-   !$omp private ( nm )
-   !$omp do
-   !$acc parallel present( qinfmap, qinffield, prcp )
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: qinfmap, qinffield, prcp ) &
+   !$omp&    private( nm )
    do nm = 1, np
       !
       ! qinffield is the fraction of the rainfall that infiltrates (1 - run-off coefficient)
@@ -1237,9 +1211,7 @@ contains
       qinfmap(nm) = qinffield(nm) * max(prcp(nm), 0.0)   ! infiltration in m/s
       !
    enddo
-   !$omp end do
-   !$omp end parallel
-   !$acc end parallel
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -1352,10 +1324,9 @@ contains
    real*4           :: actual_inflow
    real*4           :: precip_rate
    !
-   !$omp parallel do private(nm, exp_factor, drain_vol, P_eff, available_cap, actual_inflow, precip_rate)
-   !$acc parallel present( kcs, prcp, qinfmap, bucket_volume, bucket_capacity, bucket_k, &
-   !$acc                   bucket_drain_rate, bucket_loss, bucket_runoff )
-   !$acc loop independent gang vector
+   !$omp target teams distribute parallel do map(tofrom: kcs, prcp, qinfmap, bucket_volume, bucket_capacity, bucket_k, &
+   !$omp&                       bucket_drain_rate, bucket_loss, bucket_runoff ) &
+   !$omp&    private( nm, exp_factor, drain_vol, P_eff, available_cap, actual_inflow, precip_rate )
    do nm = 1, np
       !
       if (kcs(nm) == 1 .and. bucket_k(nm) > 0.0) then
@@ -1406,8 +1377,7 @@ contains
       endif
       !
    enddo
-   !$acc end parallel
-   !$omp end parallel do
+   !$omp end target teams distribute parallel do
    !
    end subroutine
 

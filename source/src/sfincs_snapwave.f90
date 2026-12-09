@@ -403,17 +403,17 @@ contains
    !
    if (wavemaker) then
       !
-      !$acc update host(zsm)
+      !$omp target update from(zsm)
       !
    else
       !
-      !$acc update host(zs)
+      !$omp target update from(zs)
       !
    endif
    !
    if (wind .and. snapwavewind) then
       !
-      !$acc update host(windu, windv)
+      !$omp target update from(windu, windv)
       !
    endif
    !
@@ -567,7 +567,7 @@ contains
       !
    enddo
    !
-   !$acc update device(fwuv, hm0, hm0_ig)
+   !$omp target update to(fwuv, hm0, hm0_ig)
    !
    ! Set wave forces fwmaxfac factor
    fwmaxfac = snapwave_fwmaxfac

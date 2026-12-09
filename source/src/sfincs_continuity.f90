@@ -169,14 +169,14 @@ contains
       !
       if (use_qext) then
          !
-         !$acc parallel loop present( qsrc, qext )
-         !$omp parallel do private( nm ) schedule( static )
+         !$omp target teams distribute parallel do map(tofrom: qsrc, qext ) &
+         !$omp&    private( nm )
          do nm = 1, np
             !
             qsrc(nm) = qsrc(nm) + qext(nm)
             !
          enddo
-         !$omp end parallel do
+         !$omp end target teams distribute parallel do
          !
       endif
       !
@@ -258,17 +258,12 @@ contains
          !
       endif
       !
-      !$acc parallel present( kcs, zs, zb, q, qext, zsmax, t_zsmax, zsm, maxzsm, &
-      !$acc                   z_flags_iref, uv_flags_iref, &
-      !$acc                   z_index_uv_md, z_index_uv_nd, z_index_uv_mu, z_index_uv_nu, &
-      !$acc                   dxm, dxrm, dyrm, dxminv, dxrinv, dyrinv, cell_area_m2, cell_area,  &
-      !$acc                   qsrc, &
-      !$acc                   z_index_wavemaker, wavemaker_uvmean, wavemaker_nmd, wavemaker_nmu, wavemaker_ndm, wavemaker_num )
-      !
-      !$omp parallel &
-      !$omp private ( nm, nmd, nmu, ndm, num, qnmd, qnmu, qndm, qnum, iwm )
-      !$omp do schedule ( dynamic, 256 )
-      !$acc loop gang vector
+      !$omp target teams distribute parallel do map(tofrom: kcs, zs, zb, q, qext, zsmax, t_zsmax, zsm, maxzsm, &
+      !$omp&                       z_flags_iref, uv_flags_iref, z_index_uv_md, z_index_uv_nd, z_index_uv_mu, &
+      !$omp&                       z_index_uv_nu, dxm, dxrm, dyrm, dxminv, dxrinv, dyrinv, cell_area_m2, cell_area, &
+      !$omp&                       qsrc, z_index_wavemaker, wavemaker_uvmean, wavemaker_nmd, wavemaker_nmu, &
+      !$omp&                       wavemaker_ndm, wavemaker_num ) &
+      !$omp&    private( nm, nmd, nmu, ndm, num, qnmd, qnmu, qndm, qnum, iwm )
       do nm = 1, np
          !
          if (kcs(nm) == 1) then ! Regular point
@@ -417,9 +412,7 @@ contains
          qsrc(nm) = 0.0
          !
       enddo
-      !$omp end do
-      !$omp end parallel
-      !$acc end parallel
+      !$omp end target teams distribute parallel do
       !
    end subroutine
    !
@@ -489,18 +482,14 @@ contains
          !
       endif
       !
-      !$omp parallel &
-      !$omp private ( dvol, nmd, nmu, ndm, num, a, iuv, facint, dzvol, iwm, &
-      !$omp           qnmd, qnmu, qndm, qnum, dv, zs00, zs11 )
-      !$omp do schedule ( dynamic, 256 )
-      !$acc parallel present( kcs, zs, zs0, zb, z_volume, zsmax, t_zsmax, zvolmax, zsm, maxzsm, zsderv, z_wetfrac, &
-      !$acc                   subgrid_z_zmin,  subgrid_z_zmax, subgrid_z_dep, subgrid_z_volmax, &
-      !$acc                   q, qext, z_flags_iref, uv_flags_iref, &
-      !$acc                   z_index_uv_md, z_index_uv_nd, z_index_uv_mu, z_index_uv_nu, &
-      !$acc                   dxm, dxrm, dyrm, dxminv, dxrinv, dyrinv, cell_area_m2, cell_area, &
-      !$acc                   z_index_wavemaker, wavemaker_uvmean, &
-      !$acc                   wavemaker_nmd, wavemaker_nmu, wavemaker_ndm, wavemaker_num, storage_volume)
-      !$acc loop gang vector
+      !$omp target teams distribute parallel do map(tofrom: kcs, zs, zs0, zb, z_volume, zsmax, t_zsmax, zvolmax, zsm, &
+      !$omp&                       maxzsm, zsderv, z_wetfrac, subgrid_z_zmin, subgrid_z_zmax, subgrid_z_dep, &
+      !$omp&                       subgrid_z_volmax, q, qext, z_flags_iref, uv_flags_iref, z_index_uv_md, &
+      !$omp&                       z_index_uv_nd, z_index_uv_mu, z_index_uv_nu, dxm, dxrm, dyrm, dxminv, dxrinv, &
+      !$omp&                       dyrinv, cell_area_m2, cell_area, z_index_wavemaker, wavemaker_uvmean, wavemaker_nmd, &
+      !$omp&                       wavemaker_nmu, wavemaker_ndm, wavemaker_num, storage_volume ) &
+      !$omp&    private( dvol, nmd, nmu, ndm, num, a, iuv, facint, dzvol, iwm, qnmd, qnmu, qndm, qnum, dv, zs00, &
+      !$omp&              zs11 )
       do nm = 1, np
          !
          ! And now water level changes due to horizontal fluxes
@@ -800,10 +789,8 @@ contains
          qsrc(nm) = 0.0
          !
       enddo
-      !$omp end do
-      !$omp end parallel
+      !$omp end target teams distribute parallel do
       !
-      !$acc end parallel
       !
    end subroutine
    !
@@ -843,12 +830,9 @@ contains
       real*4           :: qz
       real*4           :: uvz
       !
-      !$omp parallel &
-      !$omp private ( nmd, nmu, ndm, num, quz, qvz, qz, uvz )
-      !$omp do schedule ( dynamic, 256 )
-      !$acc parallel present( kcs, zs, zb, subgrid_z_zmin, q, uv, vmax, qmax, twet, &
-      !$acc                   z_index_uv_md, z_index_uv_nd, z_index_uv_mu, z_index_uv_nu )
-      !$acc loop gang vector
+      !$omp target teams distribute parallel do map(tofrom: kcs, zs, zb, subgrid_z_zmin, q, uv, vmax, qmax, twet, &
+      !$omp&                       z_index_uv_md, z_index_uv_nd, z_index_uv_mu, z_index_uv_nu ) &
+      !$omp&    private( nmd, nmu, ndm, num, quz, qvz, qz, uvz )
       do nm = 1, np
          !
          ! And now water level changes due to horizontal fluxes
@@ -913,9 +897,7 @@ contains
             !
          endif
       enddo
-      !$omp end do
-      !$omp end parallel
-      !$acc end parallel
+      !$omp end target teams distribute parallel do
       !
    end subroutine
    !

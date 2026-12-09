@@ -113,7 +113,7 @@ contains
    !
    ! gnapp2 is only computed on the CPU, so must update GPU memory now
    !
-   !$acc update device(gnapp2)
+   !$omp target update to(gnapp2)
    !
    end subroutine
    
