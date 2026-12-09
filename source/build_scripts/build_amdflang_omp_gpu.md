@@ -7,9 +7,8 @@ This is the OpenMP-target version of SFINCS: all OpenACC directives in the sourc
 have been replaced by OpenMP target offload directives, so no OpenACC compiler is
 needed and the model runs on AMD GPUs via AMD flang.
 
-Build script: `build_amdflang_omp_gpu.sh` (same directory). It builds in
-`../build_amdflang` (i.e. `SFINCS/source/build_amdflang`), binary
-`build_amdflang/src/sfincs`.
+Build script: `build_amdflang_omp_gpu.sh` (same directory). It builds in-tree,
+resulting binary `source/src/sfincs`.
 
 ## 0. Identify the GPU and its ISA
 
@@ -158,6 +157,11 @@ cd SFINCS/source
 
 What the build does / needs, and why:
 
+- **In-tree build** (configure and make in `source/`, like the other scripts in
+  `build_scripts/`): the `sfincs.f90: sfincs_lib.mod` rule in `src/Makefile.am`
+  does not work reliably in out-of-tree builds (make fails to resolve
+  `sfincs.f90` from the build directory). The script also removes stale
+  `config.status`/`Makefile` and leftover `*.mod` files before configuring.
 - **Static-only** (`--disable-shared`): libtool passes raw linker flags
   (`--whole-archive`, `-soname`) that amdflang does not accept when creating
   shared libraries; static linking works. The netcdf-fortran subdir build gets
@@ -173,14 +177,14 @@ Equivalent manual steps:
 
 ```bash
 ./autogen.sh
-mkdir -p build_amdflang && cd build_amdflang
+rm -f config.status Makefile src/Makefile && find src -name '*.mod' -delete
 PATH=<amdflang-bin>:$PATH FC=amdflang CC=amdclang OPENACC_CFLAGS=" " \
   FCFLAGS="-O2 -fopenmp -fopenmp-targets=amdgcn-amd-amdhsa --offload-arch=gfx1101" \
-  ../configure --disable-shared
+  ./configure --disable-shared
 make
 ```
 
-Result: `build_amdflang/src/sfincs`.
+Result: `source/src/sfincs`.
 
 ## 7. Run and verify GPU usage
 
@@ -192,7 +196,7 @@ large main-thread stack:
 export PATH=~/therock-afar-24.4.0-multiarch-10.3.0-a71da8f/bin:$PATH
 cd <model directory>
 ulimit -s unlimited
-/path/to/SFINCS/source/build_amdflang/src/sfincs
+/path/to/SFINCS/source/src/sfincs
 ```
 
 - **`ulimit -s unlimited` is required**: some input routines use large local
