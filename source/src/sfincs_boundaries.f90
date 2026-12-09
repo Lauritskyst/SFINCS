@@ -1002,6 +1002,10 @@ contains
    ! entries on the device with stale host values, but those are recomputed on the
    ! device right below.
    !
+   !
+   ! OpenMP target offload version, translated from the OpenACC directives
+   ! (porting notes in sfincs_openacc.f90).
+   !
    !$omp target update to( zsb0, zsb )
    !
    if (downstream_river_boundaries_in_mask) then

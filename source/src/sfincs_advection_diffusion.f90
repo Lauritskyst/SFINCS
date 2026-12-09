@@ -78,6 +78,10 @@ contains
    !
    ! Update fluxes
    !
+   !
+   ! OpenMP target offload version, translated from the OpenACC directives
+   ! (porting notes in sfincs_openacc.f90).
+   !
    !$omp target teams distribute parallel do map(tofrom: kcuv, q, trconc, trflux, uv_index_z_nm, uv_index_z_nmu ) &
    !$omp&    private( ip, itracer, icuv, nm, nmu )
    do ip = 1, npuv

@@ -146,6 +146,10 @@ contains
        !
        ! Do in loop for updating on GPU
        !
+       !
+       ! OpenMP target offload version, translated from the OpenACC directives
+       ! (porting notes in sfincs_openacc.f90).
+       !
        !$omp target teams distribute parallel do map(tofrom: timestep_analysis_required_timestep ) &
        !$omp&    private( ip )
        do ip = 1, npuv
@@ -174,7 +178,10 @@ contains
    enddo
    !$omp end target teams distribute parallel do
    !
-   ! For some reason, it is necessary to set num_gangs here! Without, the program launches only 1 gang, and everything becomes VERY slow!
+   !
+   ! The OpenACC version set num_gangs(1024) vector_length(128) on this region
+   ! (an NVIDIA launch-shape workaround); with OpenMP target offload the
+   ! compiler sizes the launch itself.
    !
    !$omp target teams distribute parallel do map(tofrom: kcuv, kfuv, zs, q, q0, uv, uv0, zsderv, z_wetfrac, &
    !$omp&                       uv_flags_iref, uv_flags_type, uv_flags_dir, mask_adv, subgrid_uv_zmin, subgrid_uv_zmax, &

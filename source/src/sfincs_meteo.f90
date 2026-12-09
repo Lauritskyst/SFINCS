@@ -1365,6 +1365,10 @@ contains
       twfact  = (t - meteo_t0) / (meteo_t1 - meteo_t0)
       onemintwfact = 1.0 - twfact
       !
+      !
+      ! OpenMP target offload version, translated from the OpenACC directives
+      ! (porting notes in sfincs_openacc.f90).
+      !
       !$omp target teams distribute parallel do map(tofrom: tauwu, tauwv, tauwu0, tauwv0, tauwu1, tauwv1, windu, &
       !$omp&                       windv, windu0, windv0, windu1, windv1, windmax, patm, patm0, patm1, prcp, prcp0, &
       !$omp&                       prcp1, cumprcp, zs, zb, z_volume ) &

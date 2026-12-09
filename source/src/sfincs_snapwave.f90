@@ -403,6 +403,10 @@ contains
    !
    if (wavemaker) then
       !
+      !
+      ! OpenMP target offload version, translated from the OpenACC directives
+      ! (porting notes in sfincs_openacc.f90).
+      !
       !$omp target update from(zsm)
       !
    else

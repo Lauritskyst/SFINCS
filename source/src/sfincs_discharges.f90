@@ -378,6 +378,10 @@ contains
       ! Atomic accumulation because two river sources (or a river and a
       ! structure) can share a cell.
       !
+      !
+      ! OpenMP target offload version, translated from the OpenACC directives
+      ! (porting notes in sfincs_openacc.f90).
+      !
       !$omp target teams distribute parallel do map(tofrom: qsrc, qtsrc, nmindsrc, qsrc_ts ) &
       !$omp&    private( nm )
       do isrc = 1, nr_discharge_points

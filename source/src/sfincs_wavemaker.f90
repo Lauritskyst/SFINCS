@@ -1730,6 +1730,10 @@
    ! hm0 and hm0_ig are pushed to the GPU in update_wave_field (sfincs_snapwave).
    !
    if (wavemaker_timeseries) then
+      !
+      ! OpenMP target offload version, translated from the OpenACC directives
+      ! (porting notes in sfincs_openacc.f90).
+      !
       !$omp target update to(wavemaker_forcing_hm0_ig_t, wavemaker_forcing_setup_t)
    endif
    !

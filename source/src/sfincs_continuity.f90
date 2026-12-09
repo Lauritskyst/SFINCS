@@ -169,6 +169,10 @@ contains
       !
       if (use_qext) then
          !
+         !
+         ! OpenMP target offload version, translated from the OpenACC directives
+         ! (porting notes in sfincs_openacc.f90).
+         !
          !$omp target teams distribute parallel do map(tofrom: qsrc, qext ) &
          !$omp&    private( nm )
          do nm = 1, np

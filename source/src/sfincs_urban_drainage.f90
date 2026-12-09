@@ -489,7 +489,15 @@ contains
       !
       if (nr_urban_drainage_zones <= 0) return
       !
+      !
+      ! OpenMP target offload version, translated from the OpenACC directives
+      ! (porting notes in sfincs_openacc.f90).
+      !
       !$omp target map(tofrom: urban_drainage_q_total )
+      !
+      ! Zero the device copy of the per-zone accumulator before the reduction
+      ! loop below (was !$acc kernels in the OpenACC version).
+      !
       urban_drainage_q_total = 0.0
       !$omp end target
       !
@@ -608,7 +616,9 @@ contains
          ! qsrc(nm) is unique per iteration (loop is over nm), no race.
          ! The zone accumulator urban_drainage_q_total(iz) is summed with
          ! an atomic update: cells of the same zone can be handled by
-         ! different threads.
+         ! different threads. The OpenACC version used an array reduction
+         ! reduction(+:urban_drainage_q_total) on the loop directive instead,
+         ! which amdflang-24 does not support for arrays on the GPU.
          !
          qsrc(nm) = qsrc(nm) - qd
          !

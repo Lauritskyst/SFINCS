@@ -113,6 +113,10 @@ contains
    !
    ! gnapp2 is only computed on the CPU, so must update GPU memory now
    !
+   !
+   ! OpenMP target offload version, translated from the OpenACC directives
+   ! (porting notes in sfincs_openacc.f90).
+   !
    !$omp target update to(gnapp2)
    !
    end subroutine

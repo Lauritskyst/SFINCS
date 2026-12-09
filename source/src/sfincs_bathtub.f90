@@ -234,6 +234,10 @@ contains
    !$omp end do
    !$omp end parallel
    !
+   !
+   ! OpenMP target offload version, translated from the OpenACC directives
+   ! (porting notes in sfincs_openacc.f90).
+   !
    !$omp target update to( zs, zsmax )
    !
    call timer_stop('continuity')

@@ -731,6 +731,10 @@
    !
    call timer_start('structures')
    !
+   !
+   ! OpenMP target offload version, translated from the OpenACC directives
+   ! (porting notes in sfincs_openacc.f90).
+   !
    !$omp target teams distribute parallel do map(tofrom: zs, q, uv, structure_uv_index, uv_index_z_nm, uv_index_z_nmu, &
    !$omp&                       structure_parameters, structure_type, structure_length ) &
    !$omp&    private( istruc, ip, nm, nmu, ikf, idir, zsnm, zsnmu, cweir, Cd, m, h1, h2, qstruc )

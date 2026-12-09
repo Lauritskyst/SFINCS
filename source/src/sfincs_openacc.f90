@@ -7,6 +7,34 @@ module sfincs_openacc
    ! referenced as map(tofrom:) in the target regions in the other modules, which
    ! behaves as present on the device without copying back and forth per region.
    !
+   ! Porting notes OpenACC -> OpenMP target (the OpenACC version used !$acc
+   ! directives plus stacked CPU !$omp parallel/do on the same loops, and ran on
+   ! NVIDIA GPUs; this version uses OpenMP only and runs on AMD GPUs with amdflang):
+   !
+   ! - !$acc parallel / parallel loop / kernels present(...) + !$acc loop gang
+   !   vector  ->  !$omp target teams distribute parallel do map(tofrom: ...)
+   ! - the stacked CPU !$omp parallel / !$omp do directives were removed from those
+   !   loops: with one OpenMP compilation they would execute the loop again on the
+   !   host after the target region. Their schedule(dynamic,256) clauses were a CPU
+   !   optimisation and are meaningless on a GPU. Host-only loops keep their CPU
+   !   OpenMP.
+   ! - map(tofrom:) is used instead of OpenACC present(...): amdflang-24 fatally
+   !   rejects present for unallocated arrays (arrays of inactive processes are
+   !   legitimately unallocated), while tofrom on an already-mapped array behaves
+   !   as present without per-region copying, and tolerates unallocated arrays.
+   ! - !$acc enter data copyin(...) / exit data delete(...)
+   !    ->  !$omp target enter data map(to:) / !$omp target exit data map(delete:)
+   ! - !$acc update host/device(x)  ->  !$omp target update from/to(x)
+   ! - the single !$acc routine seq (evaluate_rule, sfincs_rule_expression.f90)
+   !    ->  !$omp declare target
+   ! - two OpenACC constructs had no working OpenMP equivalent under amdflang-24
+   !   and were restructured: the array reduction in sfincs_urban_drainage.f90
+   !   (replaced by omp atomic updates) and the move_alloc rotation of q/q0 and
+   !   uv/uv0 in sfincs_momentum.f90 (replaced by a device-side copy; a rotated
+   !   host allocatable detaches from its device mapping and corrupts
+   !   omp target update).
+   !
+   !
    ! Subroutines / functions:
    !
    !   initialize_openacc()

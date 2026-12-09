@@ -427,6 +427,10 @@ contains
    !
    ! Also keep track of the cumulative infiltration (m), for all infiltration types
    !
+   !
+   ! OpenMP target offload version, translated from the OpenACC directives
+   ! (porting notes in sfincs_openacc.f90).
+   !
    !$omp target teams distribute parallel do map(tofrom: qsrc, qinfmap, cuminf, cell_area, cell_area_m2, &
    !$omp&                       z_flags_iref ) &
    !$omp&    private( nm )

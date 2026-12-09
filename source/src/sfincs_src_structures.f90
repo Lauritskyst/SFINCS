@@ -1017,6 +1017,10 @@ contains
       !
       if (nr_src_structures <= 0) return
       !
+      !
+      ! OpenMP target offload version, translated from the OpenACC directives
+      ! (porting notes in sfincs_openacc.f90).
+      !
       !$omp target teams distribute parallel do map(tofrom: z_volume, zs, zb, qsrc, src_struc_q_now, src_struc_nm_s1, &
       !$omp&                       src_struc_nm_s2, src_struc_nm_o1, src_struc_nm_o2, src_struc_type, &
       !$omp&                       src_struc_direction, src_struc_shape, src_struc_q, src_struc_flow_coef, &

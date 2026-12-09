@@ -64,10 +64,11 @@
 ! Conditions (subgrid, snapwave, infiltration, etc.) belong in the caller's
 ! `if (...)` guard around the def + write pair, not inside helpers.
 !
-! GPU note: when running on GPU (OpenACC), the source array of any new
-! time-varying output must be synced back to the host before the write call
-! using `!$omp target update from(<source>)`.  The helpers themselves run on the
-! host; they only read host-resident data.
+! GPU note: when running on GPU (OpenMP target offload, translated from the
+! OpenACC directives - see the porting notes in sfincs_openacc.f90), the source
+! array of any new time-varying output must be synced back to the host before
+! the write call, using `!$omp target update from(<source>)`.  The helpers
+! themselves run on the host; they only read host-resident data.
 !
 ! ----------------------------------------------------------------------------
 ! HELPER INVENTORY

@@ -93,6 +93,10 @@ module sfincs_timestep_analysis
       real*4, intent(in) :: min_dt
       integer            :: ip
       !
+      !
+      ! OpenMP target offload version, translated from the OpenACC directives
+      ! (porting notes in sfincs_openacc.f90).
+      !
       !$omp target teams distribute parallel do map(tofrom: timestep_analysis_average_required_timestep, &
       !$omp&                       timestep_analysis_required_timestep, timestep_analysis_times_wet, &
       !$omp&                       timestep_analysis_times_limiting, kcuv, kfuv ) &

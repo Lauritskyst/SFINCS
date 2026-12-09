@@ -228,6 +228,10 @@ module sfincs_output
    !
    if (write_map .or. write_his .or. write_rst) then
       !
+      !
+      ! OpenMP target offload version, translated from the OpenACC directives
+      ! (porting notes in sfincs_openacc.f90).
+      !
       !$omp target update from(zs)
       !
       if (store_cumulative_precipitation) then

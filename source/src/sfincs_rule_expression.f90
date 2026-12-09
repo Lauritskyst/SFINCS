@@ -398,6 +398,9 @@ contains
    ! Called from: initialize_src_structures (sfincs_src_structures),
    !   update_src_structures (sfincs_src_structures)
    !
+   ! Compiled for the GPU device so it can be called from the target region in
+   ! update_src_structures (was !$acc routine seq in the OpenACC version).
+   !
    !$omp declare target
    !
    implicit none
