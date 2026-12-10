@@ -150,14 +150,11 @@ contains
        ! OpenMP target offload version, translated from the OpenACC directives
        ! (porting notes in sfincs_openacc.f90).
        !
-       !$omp target teams distribute parallel do map(tofrom: timestep_analysis_required_timestep ) &
-       !$omp&    private( ip )
-       do ip = 1, npuv
+       do concurrent ( ip = 1 : npuv )
           ! 
           timestep_analysis_required_timestep(ip) = dtmax ! Reset per-cell limits; dry cells will retain dtmax
           !
        enddo
-       !$omp end target teams distribute parallel do
        !
    endif   
    !
@@ -169,36 +166,25 @@ contains
    ! makers, inactive points) get the previous-step value, as with a copy. The dummy
    ! point npuv + ncuv + 1 is 0.0 in both sets of arrays.
    !
-   !$omp target teams distribute parallel do map(tofrom: q, q0, uv, uv0)
-   do ip = 1, npuv + ncuv + 1
+   do concurrent ( ip = 1 : npuv + ncuv + 1 )
       !
       q0(ip)  = q(ip)
       uv0(ip) = uv(ip)
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    !
    ! The OpenACC version set num_gangs(1024) vector_length(128) on this region
    ! (an NVIDIA launch-shape workaround); with OpenMP target offload the
    ! compiler sizes the launch itself.
    !
-   !$omp target teams distribute parallel do map(tofrom: kcuv, kfuv, zs, q, q0, uv, uv0, zsderv, z_wetfrac, &
-   !$omp&                       uv_flags_iref, uv_flags_type, uv_flags_dir, mask_adv, subgrid_uv_zmin, subgrid_uv_zmax, &
-   !$omp&                       subgrid_uv_havg, subgrid_uv_nrep, subgrid_uv_pwet, subgrid_uv_havg_zmax, &
-   !$omp&                       subgrid_uv_nrep_zmax, subgrid_uv_fnfit, subgrid_uv_navg_w, uv_index_z_nm, &
-   !$omp&                       uv_index_z_nmu, uv_index_u_nmd, uv_index_u_nmu, uv_index_u_ndm, uv_index_u_num, &
-   !$omp&                       uv_index_v_ndm, uv_index_v_ndmu, uv_index_v_nm, uv_index_v_nmu, cuv_index_uv, &
-   !$omp&                       cuv_index_uv1, cuv_index_uv2, zb, zbuv, zbuvmx, tauwu, tauwv, patm, fwuv, gn2uv, &
-   !$omp&                       dxminv, dxrinv, dyrinv, dxm2inv, dxr2inv, dyr2inv, dxrinvc, dyrinvc, fcorio2d, nuvisc, &
-   !$omp&                       z_volume, gnapp2, timestep_analysis_required_timestep ) &
-   !$omp&    private( ip, hu, qfr, qsm, qx_nm, nm, nmu, dzdx, frc, idir, itype, iref, dxuvinv, dxuv2inv, dyuvinv, &
-   !$omp&              dyuv2inv, qx_nmd, qx_nmu, qy_nm, qy_ndm, qy_nmu, qy_ndmu, uu_nm, uu_nmd, uu_nmu, uu_num, uu_ndm, &
-   !$omp&              vu, fcoriouv, gnavg2, iok, zsu, dzuv, iuv, facint, fwmax, zmax, zmin, one_minus_facint, dqxudx, &
-   !$omp&              dqyudy, uu, ud, qu, qd, qy, hwet, phi, adv, mdrv, phiz, fac, hu73, hu13, i_cbrt, min_dt_ip, &
-   !$omp&              q_abs, q_k, q_ref, wt_nmd, wt_nmu, wt_ndm, wt_num ) &
-   !$omp&    reduction( min : min_dt )
-   do ip = 1, npuv
+   do concurrent ( ip = 1 : npuv )
+      &local( hu, qfr, qsm, qx_nm, nm, nmu, dzdx, frc, idir, itype, iref, dxuvinv, dxuv2inv, dyuvinv, dyuv2inv, qx_nmd, &
+      &          qx_nmu, qy_nm, qy_ndm, qy_nmu, qy_ndmu, uu_nm, uu_nmd, uu_nmu, uu_num, uu_ndm, vu, fcoriouv, gnavg2, &
+      &          iok, zsu, dzuv, iuv, facint, fwmax, zmax, zmin, one_minus_facint, dqxudx, dqyudy, uu, ud, qu, qd, qy, &
+      &          hwet, phi, adv, mdrv, phiz, fac, hu73, hu13, i_cbrt, min_dt_ip, q_abs, q_k, q_ref, wt_nmd, wt_nmu, &
+      &          wt_ndm, wt_num )
+      &reduce( min : min_dt )
       !
       if (kcuv(ip) == 1 .or. kcuv(ip) == 6) then
          !
@@ -889,16 +875,13 @@ contains
       endif
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    if (ncuv > 0) then
       !
       ! Loop through combined uv points and determine average uv and q
       ! The combined q and uv values are used in the continuity equation and in the netcdf output
       !
-      !$omp target teams distribute parallel do map(tofrom: q, uv, cuv_index_uv, cuv_index_uv1, cuv_index_uv2 ) &
-      !$omp&    private( icuv )
-      do icuv = 1, ncuv
+      do concurrent ( icuv = 1 : ncuv )
          !
          ! Average of the two uv points
          !
@@ -906,7 +889,6 @@ contains
          uv(cuv_index_uv(icuv)) = (uv(cuv_index_uv1(icuv)) + uv(cuv_index_uv2(icuv))) / 2
          !
       enddo
-      !$omp end target teams distribute parallel do
       !
    endif
    !

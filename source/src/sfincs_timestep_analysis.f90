@@ -97,11 +97,7 @@ module sfincs_timestep_analysis
       ! OpenMP target offload version, translated from the OpenACC directives
       ! (porting notes in sfincs_openacc.f90).
       !
-      !$omp target teams distribute parallel do map(tofrom: timestep_analysis_average_required_timestep, &
-      !$omp&                       timestep_analysis_required_timestep, timestep_analysis_times_wet, &
-      !$omp&                       timestep_analysis_times_limiting, kcuv, kfuv ) &
-      !$omp&    private( ip )
-      do ip = 1, npuv
+      do concurrent ( ip = 1 : npuv )
          !
          if (kcuv(ip) == 1 .or. kcuv(ip) == 6) then
             !
@@ -130,7 +126,6 @@ module sfincs_timestep_analysis
          endif         
          !
       enddo
-      !$omp end target teams distribute parallel do
       !
    end subroutine timestep_analysis_update
 

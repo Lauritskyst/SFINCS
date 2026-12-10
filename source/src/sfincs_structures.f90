@@ -735,10 +735,8 @@
    ! OpenMP target offload version, translated from the OpenACC directives
    ! (porting notes in sfincs_openacc.f90).
    !
-   !$omp target teams distribute parallel do map(tofrom: zs, q, uv, structure_uv_index, uv_index_z_nm, uv_index_z_nmu, &
-   !$omp&                       structure_parameters, structure_type, structure_length ) &
-   !$omp&    private( istruc, ip, nm, nmu, ikf, idir, zsnm, zsnmu, cweir, Cd, m, h1, h2, qstruc )
-   do istruc = 1, nrstructures
+   do concurrent ( istruc = 1 : nrstructures )
+      &local( ip, nm, nmu, ikf, idir, zsnm, zsnmu, cweir, Cd, m, h1, h2, qstruc )
       !
       ip     = structure_uv_index(istruc)
       !
@@ -803,7 +801,6 @@
       q(ip)  = qstruc*idir ! Add relaxation here !!!
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    call timer_stop('structures')
    !

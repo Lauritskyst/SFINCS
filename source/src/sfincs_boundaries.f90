@@ -860,45 +860,43 @@ contains
          !
       endif
        !
-   enddo 
+   enddo
    !
-   end subroutine
-   
-   
-   subroutine update_boundary_conditions(t, dt)
+   end subroutine update_boundary_points
    !
-   ! Update water level at boundary grid points
    !
-   ! Input:
-   !   t  : current model time [s since tref]
-   !   dt : time step [s]
-   !
-   ! Called from: update_boundaries (sfincs_boundaries)
-   !
-   use sfincs_data
-   !
-   implicit none
-   !
-   integer ib, nmb, ibdr
-   !
-   real*8                            :: t
-   real                              :: dt
-   !
-   real*8 zst
-   real*4 zsetup
-   real*4 zig
-   real*4 zs0act
-   real*4 smfac
-   real*4 zs0smooth
-   logical :: has_bzi
-   !
-   has_bzi = (bzifile(1:4) /= 'none')
-   !
-   ! Set water level in all kcs=2 boundary points on grid from the time series.
-   ! This loop is all done on the CPU. The kcs=5 and kcs=6 points depend on the
-   ! (device) water levels inside the model and are updated in a separate loop below.
-   ! kcs=2 stays on the CPU as all its inputs (zst_bnd, zsit_bnd, patmb) are on the cpu, kcs=5/6 go to the GPU to avoid copying zs to the cpu.
-   !
+   subroutine update_kcs2_boundary_points(t, has_bzi)
+      !
+      ! Set the water level in all kcs=2 (water level) boundary points from the
+      ! boundary time series. Runs on the CPU: all inputs (zst_bnd, zsit_bnd,
+      ! patmb) are host arrays. The kcs=5/6 points depend on the device water
+      ! levels and are updated on the GPU by the caller.
+      !
+      ! Moved into its own routine: with -fdo-concurrent=device, flang-24
+      ! crashes when a variable is privatized both by a do concurrent local()
+      ! list and by a host !$omp parallel private() list in the same routine.
+      !
+      ! Input:
+      !   t       : current model time [s since tref]
+      !   has_bzi : whether astronomical tide corrections are used
+      !
+      ! Called from: update_boundary_conditions (sfincs_boundaries)
+      !
+      use sfincs_data
+      !
+      implicit none
+      !
+      logical, intent(in) :: has_bzi
+      real*8,  intent(in) :: t
+      !
+      integer :: ib, nmb, ibdr
+      real*8  :: zst
+      real*4  :: zsetup
+      real*4  :: zig
+      real*4  :: zs0act
+      real*4  :: smfac
+      real*4  :: zs0smooth
+      !
    !$omp parallel private ( ib, nmb, zst, zsetup, zig, smfac, zs0act, ibdr, zs0smooth ) if(ngbnd > 10000)
    !$omp do schedule(dynamic, 64)
    do ib = 1, ngbnd
@@ -997,6 +995,49 @@ contains
    enddo
    !$omp end do
    !$omp end parallel
+      !
+   end subroutine update_kcs2_boundary_points
+   !
+   !
+   subroutine update_boundary_conditions(t, dt)
+   !
+   ! Update water level at boundary grid points
+   !
+   ! Input:
+   !   t  : current model time [s since tref]
+   !   dt : time step [s]
+   !
+   ! Called from: update_boundaries (sfincs_boundaries)
+   !
+   use sfincs_data
+   !
+   implicit none
+   !
+   integer ib, nmb, ibdr
+   !
+   real*8                            :: t
+   real                              :: dt
+   !
+   real*8 zst
+   real*4 zsetup
+   real*4 zig
+   real*4 zs0act
+   real*4 smfac
+   real*4 zs0smooth
+   logical :: has_bzi
+   !
+   has_bzi = (bzifile(1:4) /= 'none')
+   !
+   ! Set water level in all kcs=2 boundary points on grid from the time series.
+   ! This loop is all done on the CPU. The kcs=5 and kcs=6 points depend on the
+   ! (device) water levels inside the model and are updated in a separate loop below.
+   ! kcs=2 stays on the CPU as all its inputs (zst_bnd, zsit_bnd, patmb) are on the cpu, kcs=5/6 go to the GPU to avoid copying zs to the cpu.
+   !
+   !
+   ! OpenMP CPU loop moved to update_kcs2_boundary_points (see that routine
+   ! for the reason: flang-24 privatizer crash with do concurrent in this scope).
+   !
+   call update_kcs2_boundary_points(t, has_bzi)
    !
    ! Copy the kcs=2 boundary water levels to the GPU. This overwrites the kcs=5
    ! entries on the device with stale host values, but those are recomputed on the
@@ -1015,10 +1056,8 @@ contains
       ! Get water levels from inside model, and adjust for slope.
       ! Done on the device, as it needs the current water levels zs.
       !
-      !$omp target teams distribute parallel do map(tofrom: kcs, zs, zb, subgrid_z_zmin, zsb, zsb0, nmindbnd, &
-      !$omp&                       index_bdr_gbp, index_zsi_bdr, dzs_bdr ) &
-      !$omp&    private( nmb, ibdr, zst )
-      do ib = 1, ngbnd
+      do concurrent ( ib = 1 : ngbnd )
+         &local( nmb, ibdr, zst )
          !
          nmb = nmindbnd(ib)
          !
@@ -1046,7 +1085,6 @@ contains
          endif
          !
       enddo
-      !$omp end target teams distribute parallel do
       !
    endif
    !
@@ -1059,9 +1097,8 @@ contains
       ! Lateral boundary u/v points have kcuv=6. They are skipped in update_boundary_fluxes.
       ! Done on the device, as it needs the current water levels zs.
       !
-      !$omp target teams distribute parallel do map(tofrom: kcs, zs, nmindbnd, nmi_gbp ) &
-      !$omp&    private( nmb )
-      do ib = 1, ngbnd
+      do concurrent ( ib = 1 : ngbnd )
+         &local( nmb )
          !
          nmb = nmindbnd(ib)
          !
@@ -1072,7 +1109,6 @@ contains
          endif
          !
       enddo
-      !$omp end target teams distribute parallel do
       !
    endif
    !
@@ -1108,11 +1144,8 @@ contains
    !
    ! UV fluxes at boundaries
    !
-   !$omp target teams distribute parallel do map(tofrom: index_kcuv2, nmikcuv2, nmbkcuv2, ibkcuv2, kcuv, zs, z_volume, &
-   !$omp&                       q, uvmean, uv, zb, zbuv, zsb, zsb0, subgrid_uv_zmin, subgrid_uv_zmax, subgrid_uv_havg, &
-   !$omp&                       subgrid_uv_havg_zmax, subgrid_z_zmin, ibuvdir, zsmax, t_zsmax, kcs ) &
-   !$omp&    private( ib, indb, nmb, nmi, ip, zsnmi, zsnmb, zs0nmb, zsuv, depthuv, dzuv, iuv, facint, hnmb, ui, ub )
-   do ib = 1, nkcuv2
+   do concurrent ( ib = 1 : nkcuv2 )
+      &local( indb, nmb, nmi, ip, zsnmi, zsnmb, zs0nmb, zsuv, depthuv, dzuv, iuv, facint, hnmb, ui, ub )
       !
       indb   = ibkcuv2(ib)
       !
@@ -1299,7 +1332,6 @@ contains
       endif
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 

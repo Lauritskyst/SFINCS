@@ -431,10 +431,7 @@ contains
    ! OpenMP target offload version, translated from the OpenACC directives
    ! (porting notes in sfincs_openacc.f90).
    !
-   !$omp target teams distribute parallel do map(tofrom: qsrc, qinfmap, cuminf, cell_area, cell_area_m2, &
-   !$omp&                       z_flags_iref ) &
-   !$omp&    private( nm )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
       !
       if (crsgeo) then
          qsrc(nm) = qsrc(nm) - qinfmap(nm) * cell_area_m2(nm)
@@ -447,7 +444,6 @@ contains
       endif
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -791,9 +787,7 @@ contains
    !
    integer :: nm
    !
-   !$omp target teams distribute parallel do map(tofrom: qinfmap, qinffield, z_volume, zs, zb ) &
-   !$omp&    private( nm )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
       !
       qinfmap(nm) = qinffield(nm) ! Set spatially varying infiltration field
       !
@@ -814,7 +808,6 @@ contains
       endif
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -838,9 +831,8 @@ contains
    real*4  :: Qq
    real*4  :: I
    !
-   !$omp target teams distribute parallel do map(tofrom: qinfmap, qinffield, prcp, cumprcp, cuminf ) &
-   !$omp&    private( Qq, I, nm )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
+      &local( Qq, I )
       !
       ! Check if Ia (0.2 x S) is larger than cumulative rainfall
       !
@@ -861,7 +853,6 @@ contains
       endif   
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -885,10 +876,8 @@ contains
    real*4  :: Qq
    real*4  :: I
    !
-   !$omp target teams distribute parallel do map(tofrom: qinfmap, prcp, scs_rain, scs_Se, scs_P1, scs_F1, scs_S1, &
-   !$omp&                       rain_T1, qinffield, inf_kr ) &
-   !$omp&    private( Qq, I, nm )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
+      &local( Qq, I )
       !
       ! If there is precip in this grid cell for this time step  
       !
@@ -969,7 +958,6 @@ contains
       endif
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -991,10 +979,7 @@ contains
    !
    integer :: nm
    !
-   !$omp target teams distribute parallel do map(tofrom: qinfmap, prcp, rain_T1, ksfield, GA_head, GA_sigma, &
-   !$omp&                       GA_sigma_max, GA_F, GA_Lu, inf_kr ) &
-   !$omp&    private( nm )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
       !
       ! If there is precip in this grid cell for this time step?
       !
@@ -1061,7 +1046,6 @@ contains
       endif
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -1086,10 +1070,8 @@ contains
    real*4  :: I
    real*4  :: hh_local
    !
-   !$omp target teams distribute parallel do map(tofrom: qinfmap, prcp, cell_area_m2, cell_area, z_flags_iref, &
-   !$omp&                       z_volume, zs, zb, rain_T1, horton_kd, horton_fc, horton_f0 ) &
-   !$omp&    private( nm, Qq, I, hh_local )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
+      &local( Qq, I, hh_local )
       !
       ! Get local water depth estimate
       !
@@ -1183,7 +1165,6 @@ contains
       endif
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -1205,9 +1186,7 @@ contains
    !
    integer :: nm
    !
-   !$omp target teams distribute parallel do map(tofrom: qinfmap, qinffield, prcp ) &
-   !$omp&    private( nm )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
       !
       ! qinffield is the fraction of the rainfall that infiltrates (1 - run-off coefficient)
       ! Only acts on the rainfall of this time step, so never on water that is already in the cell
@@ -1215,7 +1194,6 @@ contains
       qinfmap(nm) = qinffield(nm) * max(prcp(nm), 0.0)   ! infiltration in m/s
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 
@@ -1328,10 +1306,8 @@ contains
    real*4           :: actual_inflow
    real*4           :: precip_rate
    !
-   !$omp target teams distribute parallel do map(tofrom: kcs, prcp, qinfmap, bucket_volume, bucket_capacity, bucket_k, &
-   !$omp&                       bucket_drain_rate, bucket_loss, bucket_runoff ) &
-   !$omp&    private( nm, exp_factor, drain_vol, P_eff, available_cap, actual_inflow, precip_rate )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
+      &local( exp_factor, drain_vol, P_eff, available_cap, actual_inflow, precip_rate )
       !
       if (kcs(nm) == 1 .and. bucket_k(nm) > 0.0) then
          !
@@ -1381,7 +1357,6 @@ contains
       endif
       !
    enddo
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 

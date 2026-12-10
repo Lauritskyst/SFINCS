@@ -82,9 +82,8 @@ contains
    ! OpenMP target offload version, translated from the OpenACC directives
    ! (porting notes in sfincs_openacc.f90).
    !
-   !$omp target teams distribute parallel do map(tofrom: kcuv, q, trconc, trflux, uv_index_z_nm, uv_index_z_nmu ) &
-   !$omp&    private( ip, itracer, icuv, nm, nmu )
-   do ip = 1, npuv
+   do concurrent ( ip = 1 : npuv )
+      &local( itracer, icuv, nm, nmu )
       !
       if (kcuv(ip) == 1) then
          !
@@ -109,16 +108,14 @@ contains
          !
 	  endif
    enddo	  
-   !$omp end target teams distribute parallel do
    !
    if (ncuv > 0) then
       !
       ! Loop through combined uv points and determine average uv and q
       ! The combined q and uv values are used in the continuity equation and in the netcdf output
       !
-      !$omp target teams distribute parallel do map(tofrom: trflux, cuv_index_uv, cuv_index_uv1, cuv_index_uv2 ) &
-      !$omp&    private( icuv, itracer )
-      do icuv = 1, ncuv
+      do concurrent ( icuv = 1 : ncuv )
+         &local( itracer )
          do itracer = 1, ntracer
             !
             ! Average of the two uv points
@@ -127,7 +124,6 @@ contains
             !
          enddo
       enddo	  
-      !$omp end target teams distribute parallel do
       !
    endif
    !

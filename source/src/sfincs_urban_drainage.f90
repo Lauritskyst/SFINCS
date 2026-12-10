@@ -493,13 +493,15 @@ contains
       ! OpenMP target offload version, translated from the OpenACC directives
       ! (porting notes in sfincs_openacc.f90).
       !
-      !$omp target map(tofrom: urban_drainage_q_total )
       !
       ! Zero the device copy of the per-zone accumulator before the reduction
       ! loop below (was !$acc kernels in the OpenACC version).
       !
-      urban_drainage_q_total = 0.0
-      !$omp end target
+      do concurrent ( iz = 1 : nr_urban_drainage_zones )
+         !
+         urban_drainage_q_total(iz) = 0.0
+         !
+      end do
       !
       !$omp target teams distribute parallel do map(tofrom: qsrc, zs, zb, subgrid_z_zmin, z_volume, cell_area, &
       !$omp&                       cell_area_m2, z_flags_iref, urban_drainage_zone_indices, &

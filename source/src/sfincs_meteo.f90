@@ -1369,11 +1369,7 @@ contains
       ! OpenMP target offload version, translated from the OpenACC directives
       ! (porting notes in sfincs_openacc.f90).
       !
-      !$omp target teams distribute parallel do map(tofrom: tauwu, tauwv, tauwu0, tauwv0, tauwu1, tauwv1, windu, &
-      !$omp&                       windv, windu0, windv0, windu1, windv1, windmax, patm, patm0, patm1, prcp, prcp0, &
-      !$omp&                       prcp1, cumprcp, zs, zb, z_volume ) &
-      !$omp&    private( nm )
-      do nm = 1, np
+      do concurrent ( nm = 1 : np )
          !
          if (wind) then
             !
@@ -1432,7 +1428,6 @@ contains
          endif   
          !
       enddo   
-      !$omp end target teams distribute parallel do
       !
       ! Apply spin-up factor
       !
@@ -1441,9 +1436,7 @@ contains
          smfac = (t - t0) / (tspinup - t0)
          oneminsmfac = 1.0 - smfac
          !
-         !$omp target teams distribute parallel do map(tofrom: tauwu, tauwv, patm, prcp, zs, zb, z_volume ) &
-         !$omp&    private( nm )
-         do nm = 1, np
+         do concurrent ( nm = 1 : np )
             !
             if (wind) then
                tauwu(nm) = tauwu(nm) * smfac
@@ -1476,7 +1469,6 @@ contains
             endif   
             !
          enddo   
-         !$omp end target teams distribute parallel do
          !
       endif         
       !   
@@ -1484,13 +1476,11 @@ contains
          !
          ! Update atmospheric pressure at boundary points (patmb)
          !
-         !$omp target teams distribute parallel do map(tofrom: patmb, nmindbnd, patm )
-         do ib = 1, ngbnd
+         do concurrent ( ib = 1 : ngbnd )
             !
             patmb(ib) = patm(nmindbnd(ib))
             !
          enddo
-         !$omp end target teams distribute parallel do
          !
          ! patmb is used at boundary points in the CPU part of update_boundary_conditions (should try to make this faster)
          !
@@ -1525,9 +1515,7 @@ contains
    !
    if (precip) then
       !
-      !$omp target teams distribute parallel do map(tofrom: qsrc, prcp, cell_area, cell_area_m2, z_flags_iref ) &
-      !$omp&    private( nm )
-      do nm = 1, np
+      do concurrent ( nm = 1 : np )
          !
          if (crsgeo) then
             qsrc(nm) = qsrc(nm) + prcp(nm) * cell_area_m2(nm)
@@ -1536,7 +1524,6 @@ contains
          endif
          !
       enddo
-      !$omp end target teams distribute parallel do
       !
    endif
    !
@@ -1620,13 +1607,10 @@ contains
    twu = vmag**2 * cos(vdir) * rhoa * cd / rhow
    twv = vmag**2 * sin(vdir) * rhoa * cd / rhow
    !
-   !$omp target teams distribute parallel do map(tofrom: tauwu, tauwv ) &
-   !$omp&    private( nm )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
       tauwu(nm) = twu
       tauwv(nm) = twv
    enddo
-   !$omp end target teams distribute parallel do
    !
    if (store_wind) then
       !
@@ -1635,13 +1619,10 @@ contains
       wu = vmag * cos(vdir)
       wv = vmag * sin(vdir)
       !
-      !$omp target teams distribute parallel do map(tofrom: windu, windv ) &
-      !$omp&    private( nm )
-      do nm = 1, np
+      do concurrent ( nm = 1 : np )
          windu(nm) = wu
          windv(nm) = wv
       enddo
-      !$omp end target teams distribute parallel do
       !
    endif
    !
@@ -1697,9 +1678,7 @@ contains
    !
    ptmp = ptmp / (1000 * 3600) ! rain in m/s
    !
-   !$omp target teams distribute parallel do map(tofrom: prcp, cumprcp ) &
-   !$omp&    private( nm )
-   do nm = 1, np
+   do concurrent ( nm = 1 : np )
       !
       prcp(nm)    = ptmp
       !
@@ -1708,7 +1687,6 @@ contains
       endif   
       !
    enddo   
-   !$omp end target teams distribute parallel do
    !
    end subroutine
 
