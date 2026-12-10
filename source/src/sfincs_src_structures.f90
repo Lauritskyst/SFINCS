@@ -1019,7 +1019,9 @@ contains
       !
       !
       ! OpenMP target offload version, translated from the OpenACC directives
-      ! (porting notes in sfincs_openacc.f90).
+      ! (porting notes in sfincs_openacc.f90). The regions in this file keep the
+      ! OpenMP target construct: they contain !$omp atomic updates, which are
+      ! not allowed inside a do concurrent construct.
       !
       !$omp target teams distribute parallel do map(tofrom: z_volume, zs, zb, qsrc, src_struc_q_now, src_struc_nm_s1, &
       !$omp&                       src_struc_nm_s2, src_struc_nm_o1, src_struc_nm_o2, src_struc_type, &

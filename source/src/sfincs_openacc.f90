@@ -34,6 +34,32 @@ module sfincs_openacc
    !   host allocatable detaches from its device mapping and corrupts
    !   omp target update).
    !
+   ! do concurrent variant (this branch): on top of the OpenMP-target port,
+   ! the compute loops were changed again from
+   ! !$omp target teams distribute parallel do to plain Fortran 2018
+   ! do concurrent loops, lowered to device loops by amdflang-24's
+   ! -fdo-concurrent=device flag:
+   !
+   ! - the OpenMP private(...) lists became do concurrent local(...) (minus
+   !   the loop variable; nested loop indices are added), reduction clauses
+   !   became reduce(op : var). No OpenMP directive is attached to the loop.
+   ! - the map clause is dropped: the implicitly generated device regions
+   !   behave as present for the arrays mapped here with map(to:), without
+   !   per-loop copying (verified).
+   ! - the data directives above (target enter data / exit data) and all
+   !   !$omp target update from/to(...) directives stay unchanged.
+   ! - the regions that use !$omp atomic on array elements (in
+   !   sfincs_discharges.f90, sfincs_src_structures.f90 and two in
+   !   sfincs_urban_drainage.f90) keep the OpenMP target construct: OpenMP
+   !   directives are not allowed inside a do concurrent construct.
+   ! - known flang-24 limitations found on the way (see
+   !   build_scripts/do_concurrent_gpu_notes.md): array(-element) reduce is
+   !   not supported on the GPU; procedures called in a do concurrent must be
+   !   pure; and flang crashes when a variable is local() in a do concurrent
+   !   and private() in a host !$omp parallel in the same routine (the CPU
+   !   kcs=2 boundary loop therefore lives in its own routine,
+   !   update_kcs2_boundary_points in sfincs_boundaries.f90).
+   !
    !
    ! Subroutines / functions:
    !

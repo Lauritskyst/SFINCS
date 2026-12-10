@@ -428,8 +428,10 @@ contains
    ! Also keep track of the cumulative infiltration (m), for all infiltration types
    !
    !
-   ! OpenMP target offload version, translated from the OpenACC directives
-   ! (porting notes in sfincs_openacc.f90).
+   ! do concurrent GPU version: the compute loops below are plain Fortran do
+   ! concurrent loops (local/reduce locality specifiers), lowered to device
+   ! code with -fdo-concurrent=device. Translated from the OpenACC directives
+   ! via the OpenMP-target port (notes in sfincs_openacc.f90).
    !
    do concurrent ( nm = 1 : np )
       !
